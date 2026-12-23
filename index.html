@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Careen Swim — Portal Pelatih</title>
+    <meta name="description" content="Portal manajemen kelas renang khusus pelatih Careen Swim dengan login Gmail, kategori Privat/Reguler, indikator gerakan dinamis, laporan PDF 4 pertemuan utuh, dan kirim WhatsApp orang tua otomatis.">
+    <meta name="theme-color" content="#0284c7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Careen Swim">
+    <link id="dynamic-favicon" rel="icon" type="image/png" href="">
+    <link id="dynamic-apple-icon" rel="apple-touch-icon" href="">
+    <link id="dynamic-manifest" rel="manifest" href="">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        ocean: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0f172a',
+                        },
+                        aqua: '#06b6d4',
+                        wa: '#22c55e'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #bae6fd; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #0284c7; }
+        @media print {
+            @page { size: A4 portrait; margin: 25.4mm; }
+            body { background: white !important; }
+            body * { visibility: hidden; }
+            #printable-report, #printable-report * { visibility: visible; }
+            #printable-report {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100% !important;
+                max-width: 100% !important;
+                background: white !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                line-height: 1.5 !important;
+            }
+            #printable-report p,
+            #printable-report li,
+            #printable-report td,
+            #printable-report th,
+            #printable-report div {
+                line-height: 1.5 !important;
+            }
+            .no-print { display: none !important; }
+            .page-break-inside-avoid { break-inside: avoid !important; page-break-inside: avoid !important; }
+        }
+        /* Optimasi ekspor html2pdf: A4, margin normal (25.4mm), spasi 1.5, muat 1 halaman utuh */
+        .pdf-export-mode {
+            width: 602px !important;
+            max-width: 602px !important;
+            min-width: 602px !important;
+            padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            line-height: 1.5 !important;
+            background: #ffffff !important;
+            overflow: visible !important;
+            position: relative !important;
+            left: 0 !important;
+            top: 0 !important;
+        }
+        .pdf-export-mode > * + * {
+            margin-top: 10px !important;
+        }
+        .pdf-export-mode .overflow-hidden,
+        .pdf-export-mode .overflow-x-auto {
+            overflow: visible !important;
+        }
+        .pdf-export-mode table {
+            width: 100% !important;
+            table-layout: auto !important;
+            border-collapse: collapse !important;
+        }
+        .pdf-export-mode th,
+        .pdf-export-mode td {
+            word-break: break-word !important;
+            white-space: normal !important;
+            padding: 4px 8px !important;
+            font-size: 10px !important;
+        }
+        .pdf-export-mode p,
+        .pdf-export-mode li,
+        .pdf-export-mode td,
+        .pdf-export-mode th,
+        .pdf-export-mode div {
+            line-height: 1.5 !important;
+        }
+        .pdf-export-mode tr,
+        .pdf-export-mode .page-break-inside-avoid {
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+        }
+        .pdf-export-mode .h-44 { height: 120px !important; }
+        .pdf-export-mode .p-4 { padding: 8px 10px !important; }
+        .pdf-export-mode .p-3\.5 { padding: 8px 6px !important; }
+        .pdf-export-mode .text-2xl { font-size: 17px !important; line-height: 1.2 !important; }
+        .pdf-export-mode #report-stats-grid {
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+        }
+        .pdf-export-mode #report-charts-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+        }
+        .pdf-export-mode #report-bottom-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+        }
+        .pdf-export-mode #report-logo-box {
+            width: 56px !important;
+            height: 56px !important;
+            min-width: 56px !important;
+            min-height: 56px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+        }
+        .pdf-export-mode #report-logo-box img {
+            width: 56px !important;
+            height: 56px !important;
+            display: block !important;
+            object-fit: contain !important;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== LOGIN AKUN GOOGLE / GMAIL ==================== -->
+    <div id="auth-overlay" class="fixed inset-0 z-[110] bg-gradient-to-br from-slate-900 via-ocean-900 to-ocean-700 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-7 sm:p-8 space-y-5">
+            <div class="text-center">
+                <div id="auth-logo-box" class="w-16 h-16 mx-auto rounded-2xl bg-[#d1f2f6] flex items-center justify-center shadow-lg overflow-hidden mb-3 border border-slate-200"></div>
+                <h2 id="auth-brand-title" class="text-2xl font-extrabold text-slate-900 tracking-tight">Careen Swim</h2>
+                <p class="text-xs text-slate-500 mt-1">Masuk dengan akun Gmail agar seluruh data siswa, evaluasi & pengaturan tetap tersimpan per akun Anda.</p>
+            </div>
+
+            <button type="button" onclick="loginWithGoogleQuick()" class="w-full py-3 px-4 rounded-2xl border-2 border-slate-200 hover:border-ocean-400 hover:bg-ocean-50/40 bg-white text-slate-800 font-bold text-sm flex items-center justify-center gap-3 shadow-sm transition">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                </svg>
+                <span>Masuk dengan Google</span>
+            </button>
+
+            <div class="relative flex items-center py-1">
+                <div class="flex-grow border-t border-slate-200"></div>
+                <span class="shrink mx-3 text-[11px] font-semibold text-slate-400 uppercase">atau isi email</span>
+                <div class="flex-grow border-t border-slate-200"></div>
+            </div>
+
+            <form onsubmit="handleAccountLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Email / Gmail Pelatih</label>
+                    <input id="auth-email" type="email" required placeholder="contoh: pelatih@gmail.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500 bg-slate-50">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nama Pelatih</label>
+                    <input id="auth-name" type="text" placeholder="Contoh: Coach Careen Swim" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500 bg-slate-50">
+                </div>
+                <p id="auth-error" class="text-xs text-rose-600 font-semibold min-h-[16px]"></p>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-ocean-600 hover:bg-ocean-700 text-white font-bold text-sm shadow-lg transition">
+                    Masuk ke Portal Pelatih
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== PIN LOCK OVERLAY ==================== -->
+    <div id="pin-overlay" class="fixed inset-0 z-[100] bg-slate-900/95 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-7 text-center">
+            <div id="pin-logo-box" class="w-16 h-16 mx-auto rounded-2xl overflow-hidden shadow-lg mb-4 flex items-center justify-center bg-[#d1f2f6]"></div>
+            <h2 id="pin-brand-title" class="text-xl font-extrabold text-slate-900">Careen Swim Terkunci</h2>
+            <p class="text-xs text-slate-500 mt-1 mb-5">Masukkan PIN Pelatih untuk membuka portal (default: 1234)</p>
+            <input id="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••"
+                onkeydown="if(event.key==='Enter') verifyPin()"
+                class="w-full text-center tracking-[0.5em] text-2xl font-extrabold py-3 rounded-2xl border-2 border-slate-200 focus:border-ocean-600 outline-none mb-3">
+            <p id="pin-error" class="text-xs text-rose-600 font-semibold h-4 mb-2"></p>
+            <button onclick="verifyPin()" class="w-full py-3 rounded-2xl bg-ocean-600 hover:bg-ocean-700 text-white font-bold text-sm shadow-lg transition">
+                Buka Portal Pelatih
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Custom Modal Container -->
+    <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-3 sm:p-4">
+        <div id="modal-content" class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto transform transition-all"></div>
+    </div>
+
+    <!-- ==================== HEADER / TOPBAR ==================== -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-lg border-b border-slate-800 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+                <div id="header-logo-box" class="w-10 h-10 rounded-xl bg-[#d1f2f6] flex items-center justify-center shadow-lg overflow-hidden shrink-0"></div>
+                <div>
+                    <h1 id="header-brand-name" class="text-base sm:text-lg font-extrabold tracking-tight leading-none">Careen Swim</h1>
+                    <p id="header-brand-tagline" class="text-[11px] text-cyan-400 font-semibold mt-0.5">Portal Khusus Pelatih</p>
+                </div>
+            </div>
+
+            <nav class="hidden lg:flex items-center gap-1">
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                </button>
+                <button onclick="switchTab('students')" data-tab="students" class="tab-btn px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="users" class="w-4 h-4"></i> Data Siswa
+                </button>
+                <button onclick="switchTab('schedule')" data-tab="schedule" class="tab-btn px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i> Jadwal & WA
+                </button>
+                <button onclick="switchTab('history')" data-tab="history" class="tab-btn px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="history" class="w-4 h-4"></i> Riwayat
+                </button>
+                <button onclick="switchTab('report')" data-tab="report" class="tab-btn px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="file-text" class="w-4 h-4"></i> Laporan PDF
+                </button>
+                <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> Pengaturan
+                </button>
+            </nav>
+
+            <div class="flex items-center gap-2">
+                <div class="hidden xl:flex flex-col items-end leading-tight mr-1">
+                    <span id="live-header-date" class="text-[11px] font-bold text-slate-200"></span>
+                    <span id="live-header-time" class="text-[10px] font-semibold text-cyan-400"></span>
+                </div>
+                <button onclick="openAccountModal()" title="Akun Google / Gmail" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold flex items-center gap-1.5 transition">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span id="header-account-label" class="hidden md:inline max-w-[110px] truncate">Akun</span>
+                </button>
+                <button onclick="openAssessmentModal()" class="hidden sm:flex px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-900 text-xs font-extrabold items-center gap-1.5 shadow transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Input Nilai
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 lg:pb-10"></main>
+
+    <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-2xl no-print">
+        <button onclick="switchTab('dashboard')" data-mtab="dashboard" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-ocean-600 font-bold">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-[10px]">Beranda</span>
+        </button>
+        <button onclick="switchTab('students')" data-mtab="students" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500">
+            <i data-lucide="users" class="w-5 h-5"></i><span class="text-[10px]">Siswa</span>
+        </button>
+        <button onclick="switchTab('history')" data-mtab="history" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500">
+            <i data-lucide="history" class="w-5 h-5"></i><span class="text-[10px]">Riwayat</span>
+        </button>
+        <button onclick="switchTab('report')" data-mtab="report" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500">
+            <i data-lucide="file-text" class="w-5 h-5"></i><span class="text-[10px]">Laporan</span>
+        </button>
+        <button onclick="switchTab('settings')" data-mtab="settings" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500">
+            <i data-lucide="sliders-horizontal" class="w-5 h-5"></i><span class="text-[10px]">Atur</span>
+        </button>
+    </nav>
+
+    <script>
+        const STORAGE_PREFIX = 'careen_swim_account_';
+        const ACTIVE_ACCOUNT_KEY = 'careen_swim_active_email';
+
+        const DEFAULT_INDICATOR_CATEGORIES = [
+            {
+                id: 'cat_breath',
+                title: 'A. Pernapasan & Posisi Tubuh',
+                short: 'Pernapasan & Streamline',
+                color: '#0284c7',
+                items: [
+                    { id: 'bubble', label: 'Bubble & Ritme Pernapasan', desc: 'Ketenangan buang napas di dalam air & ambil napas.' },
+                    { id: 'glide', label: 'Gliding & Streamline', desc: 'Kelurusan tubuh, kunci siku di atas kepala & luncuran.' }
+                ]
+            },
+            {
+                id: 'cat_kick',
+                title: 'B. Gerakan Kaki (Kick & Propulsion)',
+                short: 'Gerakan Kaki',
+                color: '#06b6d4',
+                items: [
+                    { id: 'flutter', label: 'Flutter Kick Gaya Bebas', desc: 'Ayunan kaki dari pangkal paha, rileks & stabil.' },
+                    { id: 'frog', label: 'Frog Kick Gaya Dada', desc: 'Tarik, putar pergelangan kaki, tendang & rapatkan.' }
+                ]
+            },
+            {
+                id: 'cat_arms',
+                title: 'C. Koordinasi Lengan & Gaya',
+                short: 'Koordinasi Lengan',
+                color: '#0f172a',
+                items: [
+                    { id: 'entry', label: 'Entry & Catch Gaya Bebas', desc: 'Tangan masuk lurus di depan bahu dan menangkap air.' },
+                    { id: 'recovery', label: 'Recovery & Push Gaya Bebas', desc: 'Dorongan penuh ke belakang & ayunan siku tinggi.' },
+                    { id: 'breast_pull', label: 'Sapuan Tangan Gaya Dada', desc: 'Sapuan keluar–dalam yang efisien tanpa menarik ke belakang dada.' },
+                    { id: 'side_breath', label: 'Ambil Napas Samping (Gaya Bebas)', desc: 'Rotasi kepala ke samping tanpa mengangkat kepala berlebihan.' },
+                    { id: 'breast_coord', label: 'Koordinasi Napas & Luncuran (Gaya Dada)', desc: 'Urutan tarik–napas–tendang–luncur yang sinkron.' }
+                ]
+            }
+        ];
+
+        const SCORE_INFO = {
+            1: { label: 'Perlu Bimbingan', desc: 'belum konsisten, butuh bantuan penuh', stars: '⭐', cls: 'bg-rose-100 text-rose-700 border-rose-200' },
+            2: { label: 'Berkembang', desc: 'sudah mencoba gerakan, teknik masih perlu koreksi', stars: '⭐⭐', cls: 'bg-amber-100 text-amber-700 border-amber-200' },
+            3: { label: 'Baik', desc: 'gerakan sudah benar & konsisten dengan sedikit arahan', stars: '⭐⭐⭐', cls: 'bg-cyan-100 text-cyan-700 border-cyan-200' },
+            4: { label: 'Mahir', desc: 'gerakan otomatis, rapi, efisien & mandiri', stars: '⭐⭐⭐⭐', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' }
+        };
+
+        const SCHEDULES = [
+            { day: 'Rabu', time: '16:00 - 17:30 WIB', cohort: 'Rabu–Jumat', pool: 'Kolam Utama Careen' },
+            { day: 'Jumat', time: '15:30 - 17:00 WIB', cohort: 'Rabu–Jumat', pool: 'Kolam Utama Careen' },
+            { day: 'Sabtu', time: '08:00 - 09:30 WIB', cohort: 'Sabtu–Minggu', pool: 'Kolam Anak & Dangkal' },
+            { day: 'Minggu', time: '08:30 - 10:00 WIB', cohort: 'Sabtu–Minggu', pool: 'Kolam Anak & Dangkal' }
+        ];
+
+        const DEFAULT_DB = {
+            settings: {
+                pinEnabled: false,
+                pinCode: '1234',
+                coachName: 'Coach Careen Swim',
+                brandName: 'Careen Swim',
+                brandTagline: 'Portal Khusus Pelatih',
+                logoDataUrl: ''
+            },
+            students: [
+                {
+                    id: 'st-1',
+                    name: 'Kenzo Pratama',
+                    age: '8 Tahun',
+                    level: 'Pemula Lanjutan',
+                    cohort: 'Rabu–Jumat',
+                    classType: 'Reguler',
+                    classTime: '16:00 - 17:30 WIB',
+                    parentName: 'Bpk. Hendra Pratama',
+                    waNumber: '6281234567890',
+                    initialNote: 'Sudah berani di kolam 1.2m, fokus ke efisiensi gaya bebas.'
+                },
+                {
+                    id: 'st-2',
+                    name: 'Alya Putri',
+                    age: '6 Tahun',
+                    level: 'Pemula Dasar',
+                    cohort: 'Sabtu–Minggu',
+                    classType: 'Privat',
+                    classTime: '08:00 - 09:00 WIB',
+                    parentName: 'Ibu Maya Putri',
+                    waNumber: '6281234567890',
+                    initialNote: 'Adaptasi air awal, ceria dan kooperatif saat latihan.'
+                },
+                {
+                    id: 'st-3',
+                    name: 'Rafa Anggara',
+                    age: '10 Tahun',
+                    level: 'Menengah',
+                    cohort: 'Rabu–Jumat',
+                    classType: 'Reguler',
+                    classTime: '15:30 - 17:00 WIB',
+                    parentName: 'Bpk. Dimas Anggara',
+                    waNumber: '6281234567890',
+                    initialNote: 'Daya tahan bagus, target pemantapan koordinasi gaya dada & bebas.'
+                }
+            ],
+            sessions: [
+                {
+                    id: 'se-1', studentId: 'st-1', date: '2026-12-02', meetingNum: 1, distance: 10,
+                    scores: { bubble: 3, glide: 2, flutter: 3, frog: 2, entry: 2, recovery: 2, breast_pull: 2, side_breath: 2, breast_coord: 2 },
+                    note: 'Kenzo sudah berani meluncur 5 meter tanpa papan. Tendangan kaki mulai stabil namun lutut sesekali masih menekuk.',
+                    planFocus: 'Gliding & Streamline',
+                    planTarget: '10m streamline + flutter kick tanpa papan',
+                    planHome: 'Latihan buang napas (bubble) di baskom/ember 3x10 hitungan.',
+                    planNextMeeting: 'Pertemuan #2: Perbaiki kunci siku di atas kepala saat meluncur.'
+                },
+                {
+                    id: 'se-2', studentId: 'st-1', date: '2026-12-04', meetingNum: 2, distance: 12,
+                    scores: { bubble: 3, glide: 3, flutter: 3, frog: 2, entry: 2, recovery: 2, breast_pull: 2, side_breath: 2, breast_coord: 2 },
+                    note: 'Posisi streamline membaik drastis dan kontrol bubble sudah lebih tenang.',
+                    planFocus: 'Entry & Catch Gaya Bebas',
+                    planTarget: '12m kombinasi kaki + tangan satu sisi',
+                    planHome: 'Peregangan bahu ringan 5 menit sebelum tidur.',
+                    planNextMeeting: 'Pertemuan #3: Latihan rotasi kepala ambil napas samping.'
+                },
+                {
+                    id: 'se-3', studentId: 'st-1', date: '2026-12-09', meetingNum: 3, distance: 15,
+                    scores: { bubble: 4, glide: 3, flutter: 3, frog: 2, entry: 3, recovery: 3, breast_pull: 2, side_breath: 3, breast_coord: 2 },
+                    note: 'Koordinasi tangan dan napas samping sudah mulai sinkron, percaya diri meningkat.',
+                    planFocus: 'Ambil Napas Samping (Gaya Bebas)',
+                    planTarget: '15m gaya bebas stabil dengan 3x napas samping',
+                    planHome: 'Review video singkat posisi kepala saat rotasi napas.',
+                    planNextMeeting: 'Pertemuan #4: Evaluasi 20m non-stop.'
+                },
+                {
+                    id: 'se-4', studentId: 'st-1', date: '2026-12-11', meetingNum: 4, distance: 20,
+                    scores: { bubble: 4, glide: 4, flutter: 4, frog: 3, entry: 3, recovery: 3, breast_pull: 3, side_breath: 3, breast_coord: 3 },
+                    note: 'Pencapaian sangat baik! Kenzo berhasil berenang 20m non-stop dengan ritme napas samping yang tenang dan posisi streamline yang lurus.',
+                    planFocus: 'Koordinasi Napas & Luncuran (Gaya Dada)',
+                    planTarget: '25m kombinasi gaya bebas & dada',
+                    planHome: 'Peregangan bahu & pinggul ringan 5 menit.',
+                    planNextMeeting: 'Bulan depan: Pengenalan teknik gaya dada lebih detail.'
+                }
+            ]
+        };
+
+        let cachedDefaultLogoPng = '';
+        function getDefaultWhaleLogoPNG() {
+            if (cachedDefaultLogoPng) return cachedDefaultLogoPng;
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 240;
+                canvas.height = 240;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#d1f2f6';
+                ctx.beginPath();
+                ctx.roundRect(0, 0, 240, 240, 40);
+                ctx.fill();
+                ctx.strokeStyle = '#c84b28';
+                ctx.lineWidth = 9;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(44, 100);
+                ctx.lineTo(144, 100);
+                ctx.bezierCurveTo(144, 136, 116, 160, 84, 160);
+                ctx.bezierCurveTo(60, 160, 44, 136, 44, 100);
+                ctx.closePath();
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(54, 112);
+                ctx.bezierCurveTo(60, 136, 76, 148, 96, 148);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(66, 100);
+                ctx.bezierCurveTo(68, 124, 80, 136, 100, 136);
+                ctx.stroke();
+                ctx.fillStyle = '#c84b28';
+                ctx.beginPath();
+                ctx.arc(76, 118, 4.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(92, 144);
+                ctx.bezierCurveTo(92, 164, 104, 176, 112, 168);
+                ctx.bezierCurveTo(116, 162, 112, 152, 108, 146);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(144, 104);
+                ctx.bezierCurveTo(160, 104, 168, 88, 164, 72);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(164, 72);
+                ctx.bezierCurveTo(148, 68, 136, 56, 140, 44);
+                ctx.bezierCurveTo(152, 44, 164, 52, 168, 64);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(164, 72);
+                ctx.bezierCurveTo(180, 68, 192, 56, 188, 44);
+                ctx.bezierCurveTo(176, 44, 164, 52, 160, 64);
+                ctx.stroke();
+                cachedDefaultLogoPng = canvas.toDataURL('image/png');
+                return cachedDefaultLogoPng;
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function getActiveLogoUrl() {
+            return (db && db.settings && db.settings.logoDataUrl) ? db.settings.logoDataUrl : getDefaultWhaleLogoPNG();
+        }
+
+        function getLogoHTML(imgClass = 'w-full h-full object-contain') {
+            return `<img src="${getActiveLogoUrl()}" alt="${db?.settings?.brandName || 'Careen Swim'}" class="${imgClass}">`;
+        }
+
+        function updateAppIconsAndManifest() {
+            const logoUrl = getActiveLogoUrl();
+            const brandName = (db?.settings?.brandName) || 'Careen Swim';
+            const fav = document.getElementById('dynamic-favicon');
+            const apple = document.getElementById('dynamic-apple-icon');
+            const man = document.getElementById('dynamic-manifest');
+            if (fav) fav.href = logoUrl;
+            if (apple) apple.href = logoUrl;
+            if (man) {
+                const manifest = {
+                    name: brandName + ' — Portal Pelatih',
+                    short_name: brandName,
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#f8fafc',
+                    theme_color: '#0284c7',
+                    icons: [
+                        { src: logoUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: logoUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+                try {
+                    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                    man.href = URL.createObjectURL(blob);
+                } catch (e) {}
+            }
+        }
+
+        // State & Account Storage
+        let currentUserEmail = '';
+        try { currentUserEmail = localStorage.getItem(ACTIVE_ACCOUNT_KEY) || ''; } catch (e) {}
+
+        function getStorageKey() {
+            return currentUserEmail ? (STORAGE_PREFIX + currentUserEmail.toLowerCase()) : (STORAGE_PREFIX + 'default');
+        }
+
+        function loadDB() {
+            try {
+                const raw = localStorage.getItem(getStorageKey());
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (!parsed.settings) parsed.settings = JSON.parse(JSON.stringify(DEFAULT_DB.settings));
+                    if (!parsed.settings.brandName) parsed.settings.brandName = 'Careen Swim';
+                    if (!parsed.settings.brandTagline) parsed.settings.brandTagline = 'Portal Khusus Pelatih';
+                    if (typeof parsed.settings.logoDataUrl === 'undefined') parsed.settings.logoDataUrl = '';
+                    if (!parsed.criteriaCategories) parsed.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
+                    return parsed;
+                }
+            } catch (e) { console.error(e); }
+            const fresh = JSON.parse(JSON.stringify(DEFAULT_DB));
+            fresh.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
+            return fresh;
+        }
+
+        function saveDB() {
+            try { localStorage.setItem(getStorageKey(), JSON.stringify(db)); } catch (e) {}
+        }
+
+        let db = loadDB();
+        let INDICATOR_CATEGORIES = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
+        let ALL_INDICATORS = [];
+
+        function syncIndicators() {
+            if (!db.criteriaCategories || !Array.isArray(db.criteriaCategories) || db.criteriaCategories.length === 0) {
+                db.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
+            }
+            INDICATOR_CATEGORIES = db.criteriaCategories;
+            ALL_INDICATORS = INDICATOR_CATEGORIES.flatMap(c => c.items.map(item => ({ ...item, catId: c.id, catTitle: c.short })));
+        }
+        syncIndicators();
+
+        let activeTab = 'dashboard';
+        let filterCohort = 'Semua';
+        let searchQuery = '';
+        let historyStudentId = 'all';
+        let historyMonth = 'all';
+        let historyViewMode = 'monthly';
+        let reportStudentId = db.students[0]?.id || '';
+        let reportMonth = getTodayISODate().slice(0, 7);
+        let reportCustomDate = getTodayISODate();
+        let reportMeta = { title: '', evaluation: '', planFocus: '', planTarget: '', planHome: '', planNextMeeting: '' };
+        let reportTrendChart = null;
+        let reportCatChart = null;
+
+        // ==================== REAL-TIME KALENDER & WAKTU ====================
+        function getTodayISODate() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getTodayDayName() {
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            return days[new Date().getDay()];
+        }
+
+        function getLiveFormattedDateTime() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            const timeStr = now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).replace(/\./g, ':') + ' WIB';
+            return { dateStr, timeStr };
+        }
+
+        function updateLiveClockUI() {
+            const { dateStr, timeStr } = getLiveFormattedDateTime();
+            const hDate = document.getElementById('live-header-date');
+            const hTime = document.getElementById('live-header-time');
+            const dDate = document.getElementById('live-dash-date');
+            const dTime = document.getElementById('live-dash-time');
+            if (hDate) hDate.textContent = dateStr;
+            if (hTime) hTime.textContent = timeStr;
+            if (dDate) dDate.textContent = dateStr;
+            if (dTime) dTime.textContent = timeStr;
+        }
+
+        function setInputDateToday(inputId) {
+            const el = document.getElementById(inputId);
+            if (el) {
+                el.value = getTodayISODate();
+                showToast('Tanggal diatur ke hari ini (' + el.value + ')', 'info');
+            }
+        }
+
+        // ==================== AKUN GOOGLE / GMAIL ====================
+        function applyBrandIdentity() {
+            const bName = (db.settings && db.settings.brandName) ? db.settings.brandName : 'Careen Swim';
+            const bTag = (db.settings && db.settings.brandTagline) ? db.settings.brandTagline : 'Portal Khusus Pelatih';
+            const logoHtml = getLogoHTML();
+            ['header-logo-box', 'pin-logo-box', 'auth-logo-box'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = logoHtml;
+            });
+            const hName = document.getElementById('header-brand-name');
+            const hTag = document.getElementById('header-brand-tagline');
+            const pTitle = document.getElementById('pin-brand-title');
+            const aTitle = document.getElementById('auth-brand-title');
+            const aLabel = document.getElementById('header-account-label');
+            if (hName) hName.textContent = bName;
+            if (hTag) hTag.textContent = bTag;
+            if (pTitle) pTitle.textContent = `${bName} Terkunci`;
+            if (aTitle) aTitle.textContent = bName;
+            if (aLabel) aLabel.textContent = currentUserEmail ? currentUserEmail.split('@')[0] : 'Akun';
+            document.title = `${bName} — ${bTag}`;
+            updateAppIconsAndManifest();
+        }
+
+        function showAuthOverlay() {
+            const ov = document.getElementById('auth-overlay');
+            if (!ov) return;
+            ov.classList.remove('hidden');
+            ov.classList.add('flex');
+            const emailEl = document.getElementById('auth-email');
+            if (emailEl && currentUserEmail) emailEl.value = currentUserEmail;
+            applyBrandIdentity();
+        }
+
+        function hideAuthOverlay() {
+            const ov = document.getElementById('auth-overlay');
+            if (!ov) return;
+            ov.classList.add('hidden');
+            ov.classList.remove('flex');
+        }
+
+        function completeLogin(email, name) {
+            currentUserEmail = email.trim().toLowerCase();
+            try { localStorage.setItem(ACTIVE_ACCOUNT_KEY, currentUserEmail); } catch (e) {}
+            db = loadDB();
+            if (name && name.trim()) db.settings.coachName = name.trim();
+            syncIndicators();
+            saveDB();
+            reportStudentId = db.students[0]?.id || '';
+            hideAuthOverlay();
+            applyBrandIdentity();
+            switchTab('dashboard');
+            showToast(`Masuk sebagai ${currentUserEmail}`);
+            checkPinLock();
+        }
+
+        function handleAccountLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const name = document.getElementById('auth-name').value.trim();
+            const err = document.getElementById('auth-error');
+            if (!email || !email.includes('@')) {
+                err.textContent = 'Masukkan alamat email / Gmail yang valid.';
+                return;
+            }
+            err.textContent = '';
+            completeLogin(email, name);
+        }
+
+        function loginWithGoogleQuick() {
+            const emailInput = document.getElementById('auth-email')?.value.trim();
+            const nameInput = document.getElementById('auth-name')?.value.trim();
+            if (emailInput && emailInput.includes('@')) {
+                completeLogin(emailInput, nameInput || emailInput.split('@')[0]);
+                return;
+            }
+            const err = document.getElementById('auth-error');
+            if (err) err.textContent = 'Ketik alamat Gmail Anda di kolom email lalu klik Masuk dengan Google.';
+            document.getElementById('auth-email')?.focus();
+        }
+
+        function logoutAccount() {
+            closeModal();
+            currentUserEmail = '';
+            try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (e) {}
+            applyBrandIdentity();
+            showAuthOverlay();
+        }
+
+        function openAccountModal() {
+            openModal(`
+                <div class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-lg font-bold text-slate-900">Akun Pelatih Aktif</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1 text-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Email / Akun Gmail</p>
+                        <p class="font-extrabold text-ocean-800 break-all">${currentUserEmail || 'Belum masuk'}</p>
+                        <p class="text-xs text-slate-500 pt-1">Nama Pelatih: <b class="text-slate-800">${db.settings.coachName || 'Coach Careen Swim'}</b></p>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Tutup</button>
+                        <button type="button" onclick="logoutAccount()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5">
+                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Ganti Akun / Keluar
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        // ==================== UTILITAS UMUM ====================
+        function formatWANumber(input) {
+            let num = (input || '').replace(/[^0-9]/g, '');
+            if (num.startsWith('0')) num = '62' + num.slice(1);
+            else if (num.startsWith('8')) num = '62' + num;
+            return num;
+        }
+
+        function calcSessionAvg(scores) {
+            if (!scores) return 0;
+            const vals = ALL_INDICATORS.map(i => scores[i.id] || 0).filter(v => v > 0);
+            if (!vals.length) {
+                const legacyVals = Object.values(scores).filter(v => typeof v === 'number' && v > 0);
+                if (!legacyVals.length) return 0;
+                return legacyVals.reduce((a, b) => a + b, 0) / legacyVals.length;
+            }
+            return vals.reduce((a, b) => a + b, 0) / vals.length;
+        }
+
+        function calcCategoryAvg(scores, catId) {
+            if (!scores) return 0;
+            const cat = INDICATOR_CATEGORIES.find(c => c.id === catId);
+            if (!cat || !cat.items.length) return 0;
+            const vals = cat.items.map(i => scores[i.id] || 0).filter(v => v > 0);
+            if (!vals.length) return 0;
+            return vals.reduce((a, b) => a + b, 0) / vals.length;
+        }
+
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container');
+            const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-ocean-600';
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl text-white text-xs sm:text-sm font-semibold flex items-center gap-2 ${bg}`;
+            el.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i><span>${msg}</span>`;
+            c.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => el.remove(), 3200);
+        }
+
+        function openModal(html) {
+            const overlay = document.getElementById('modal-overlay');
+            const content = document.getElementById('modal-content');
+            content.innerHTML = html;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        function checkPinLock() {
+            if (db.settings && db.settings.pinEnabled) {
+                const ov = document.getElementById('pin-overlay');
+                ov.classList.remove('hidden');
+                ov.classList.add('flex');
+                setTimeout(() => document.getElementById('pin-input')?.focus(), 100);
+            }
+        }
+
+        function verifyPin() {
+            const input = document.getElementById('pin-input').value.trim();
+            if (input === (db.settings.pinCode || '1234')) {
+                document.getElementById('pin-overlay').classList.add('hidden');
+                document.getElementById('pin-overlay').classList.remove('flex');
+                document.getElementById('pin-input').value = '';
+                document.getElementById('pin-error').textContent = '';
+                showToast('Portal Pelatih berhasil dibuka!');
+            } else {
+                document.getElementById('pin-error').textContent = 'PIN salah! Silakan coba lagi.';
+            }
+        }
+
+        // ==================== WHATSAPP & PDF ====================
+        function buildSessionWAMessage(student, session) {
+            const avg = calcSessionAvg(session.scores).toFixed(2);
+            const catBlocks = INDICATOR_CATEGORIES.map(cat => {
+                const lines = cat.items.map(ind => {
+                    const v = session.scores[ind.id] || 1;
+                    return `  • ${ind.label}: *${v}/4* (${SCORE_INFO[v].label})`;
+                }).join('\n');
+                return `*${cat.title}*\n${lines}`;
+            }).join('\n\n');
+
+            return `Assalamu'alaikum / Halo *${student.parentName}* 👋\n\n` +
+                `Berikut laporan perkembangan latihan renang ananda *${student.name}* di *${db.settings.brandName || 'Careen Swim'}*:\n\n` +
+                `🏷️ Kelas: *${student.classType || 'Reguler'}* (${student.cohort}${student.classTime ? ' • ' + student.classTime : ''})\n` +
+                `📅 Tanggal: ${session.date}\n` +
+                `🔢 Pertemuan ke-${session.meetingNum}\n` +
+                `🏊 Jarak Tempuh: *${session.distance} meter*\n` +
+                `📊 Rata-rata Skor: *${avg} / 4.00*\n\n` +
+                `${catBlocks}\n\n` +
+                `📝 *Catatan Evaluasi Pelatih:*\n${session.note || '-'}\n\n` +
+                `🎯 *RENCANA TARGET LATIHAN SELANJUTNYA:*\n` +
+                `• Fokus Gerakan: *${session.planFocus || '-'}*\n` +
+                `• Target Jarak/Durasi: ${session.planTarget || '-'}\n` +
+                `• Latihan Rumah: ${session.planHome || '-'}\n` +
+                `• Agenda Berikutnya: ${session.planNextMeeting || '-'}\n\n` +
+                `Terima kasih atas dukungannya!\nSalam hangat,\n*${db.settings.coachName || 'Coach Careen Swim'}* 🌊`;
+        }
+
+        function buildMonthlyWAMessage(student, last4) {
+            const overall = last4.length === 0 ? '0.00' : (last4.reduce((sum, s) => sum + calcSessionAvg(s.scores), 0) / last4.length).toFixed(2);
+            const latest = last4[last4.length - 1];
+            const catSummary = INDICATOR_CATEGORIES.map(cat => {
+                const cAvg = last4.length === 0 ? '0.00' : (last4.reduce((sum, s) => sum + calcCategoryAvg(s.scores, cat.id), 0) / last4.length).toFixed(2);
+                return `• ${cat.short}: *${cAvg}/4*`;
+            }).join('\n');
+
+            return `Assalamu'alaikum / Halo *${student.parentName}* 👋\n\n` +
+                `Berikut *Laporan Bulanan (4 Pertemuan)* ananda *${student.name}* (${student.classType || 'Reguler'} • ${student.classTime || '-'}) di *${db.settings.brandName || 'Careen Swim'}*:\n\n` +
+                `📅 Total Sesi: *${last4.length} Pertemuan*\n` +
+                `🏆 Rata-Rata Akhir: *${overall} / 4.00*\n\n` +
+                `*Rata-Rata per Kelompok Gerakan:*\n${catSummary}\n\n` +
+                `🎯 *Rencana Target Latihan Selanjutnya:*\n` +
+                `• Fokus: *${latest?.planFocus || '-'}*\n` +
+                `• Target: ${latest?.planTarget || '-'}\n` +
+                `• Latihan Rumah: ${latest?.planHome || '-'}\n\n` +
+                `Salam hangat,\n*${db.settings.coachName || 'Coach Careen Swim'}* 🌊`;
+        }
+
+        function sendWA(number, message) {
+            const wa = formatWANumber(number);
+            window.open(`https://wa.me/${wa}?text=${encodeURIComponent(message)}`, '_blank');
+        }
+
+        function downloadReportPDF(studentName, monthLabel) {
+            const el = document.getElementById('printable-report');
+            if (!el) return showToast('Buka halaman Laporan terlebih dahulu!', 'error');
+            const brandSlug = (db.settings.brandName || 'CareenSwim').replace(/[^a-zA-Z0-9]/g, '');
+            const safeName = (studentName || 'Siswa').replace(/[^a-zA-Z0-9]/g, '_');
+            const safeMonth = (monthLabel || 'Bulanan').replace(/[^a-zA-Z0-9]/g, '_');
+            const filename = `Laporan_${brandSlug}_${safeName}_${safeMonth}.pdf`;
+            showToast('Menyiapkan PDF utuh 1 halaman A4...', 'info');
+            el.classList.remove('mx-auto');
+            el.classList.add('pdf-export-mode');
+            const origX = window.scrollX, origY = window.scrollY;
+            window.scrollTo(0, 0);
+            setTimeout(() => {
+                html2pdf().set({
+                    margin: [25.4, 25.4, 25.4, 25.4],
+                    filename,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, scrollY: 0, scrollX: 0, x: 0, y: 0, width: 602, windowWidth: 602, backgroundColor: '#ffffff' },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    pagebreak: { mode: ['css', 'legacy'] }
+                }).from(el).save().then(() => {
+                    el.classList.remove('pdf-export-mode');
+                    el.classList.add('mx-auto');
+                    window.scrollTo(origX, origY);
+                    showToast('PDF berhasil diunduh utuh!');
+                }).catch(() => {
+                    el.classList.remove('pdf-export-mode');
+                    el.classList.add('mx-auto');
+                    window.scrollTo(origX, origY);
+                    showToast('Gagal membuat PDF otomatis. Gunakan tombol Cetak.', 'error');
+                });
+            }, 150);
+        }
+
+        function downloadAndSharePDFToWA(studentId) {
+            const student = db.students.find(s => s.id === studentId);
+            if (!student) return;
+            const last4 = getReportSessions(student.id, reportMonth);
+            const mLabel = getMonthLabel(reportMonth);
+            const waMsg = buildMonthlyWAMessage(student, last4) + '\n\n_(File PDF laporan sudah diunduh & siap dilampirkan di bawah ini)_';
+            const el = document.getElementById('printable-report');
+            if (!el) return sendWA(student.waNumber, waMsg);
+            const brandSlug = (db.settings.brandName || 'CareenSwim').replace(/[^a-zA-Z0-9]/g, '');
+            const filename = `Laporan_${brandSlug}_${(student.name || 'Siswa').replace(/[^a-zA-Z0-9]/g, '_')}_${(mLabel || 'Bulanan').replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+            showToast('Mengunduh PDF & membuka WhatsApp Ortu...', 'info');
+            el.classList.remove('mx-auto');
+            el.classList.add('pdf-export-mode');
+            const origX = window.scrollX, origY = window.scrollY;
+            window.scrollTo(0, 0);
+            setTimeout(() => {
+                html2pdf().set({
+                    margin: [25.4, 25.4, 25.4, 25.4],
+                    filename,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, scrollY: 0, scrollX: 0, x: 0, y: 0, width: 602, windowWidth: 602, backgroundColor: '#ffffff' },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                    pagebreak: { mode: ['css', 'legacy'] }
+                }).from(el).save().then(() => {
+                    el.classList.remove('pdf-export-mode');
+                    el.classList.add('mx-auto');
+                    window.scrollTo(origX, origY);
+                    sendWA(student.waNumber, waMsg);
+                }).catch(() => {
+                    el.classList.remove('pdf-export-mode');
+                    el.classList.add('mx-auto');
+                    window.scrollTo(origX, origY);
+                    sendWA(student.waNumber, waMsg);
+                });
+            }, 150);
+        }
+
+        function shareStudentLatestWA(studentId) {
+            const student = db.students.find(s => s.id === studentId);
+            if (!student) return;
+            const list = db.sessions.filter(s => s.studentId === studentId).sort((a, b) => b.date.localeCompare(a.date));
+            if (list.length === 0) {
+                return sendWA(student.waNumber, `Assalamu'alaikum / Halo *${student.parentName}* 👋\n\nData ananda *${student.name}* (${student.classType || 'Reguler'} • ${student.cohort}) telah aktif di Portal *${db.settings.brandName || 'Careen Swim'}*. Terima kasih! 🌊`);
+            }
+            sendWA(student.waNumber, buildSessionWAMessage(student, list[0]));
+        }
+
+        function shareSessionWA(sessionId) {
+            const s = db.sessions.find(x => x.id === sessionId);
+            if (!s) return;
+            const student = db.students.find(x => x.id === s.studentId);
+            if (student) sendWA(student.waNumber, buildSessionWAMessage(student, s));
+        }
+
+        // ==================== NAVIGASI ====================
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = btn.dataset.tab === tab
+                    ? 'tab-btn px-3 py-2 rounded-xl text-xs xl:text-sm font-bold transition flex items-center gap-1.5 bg-ocean-600 text-white shadow'
+                    : 'tab-btn px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold transition flex items-center gap-1.5 text-slate-300 hover:bg-slate-800 hover:text-white';
+            });
+            document.querySelectorAll('.mtab-btn').forEach(btn => {
+                btn.className = btn.dataset.mtab === tab
+                    ? 'mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-ocean-600 font-bold'
+                    : 'mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500';
+            });
+            const main = document.getElementById('main-content');
+            if (tab === 'dashboard') renderDashboard(main);
+            else if (tab === 'students') renderStudents(main);
+            else if (tab === 'schedule') renderSchedule(main);
+            else if (tab === 'history') renderHistoryPage(main);
+            else if (tab === 'report') renderReport(main);
+            else if (tab === 'settings') renderSettingsPage(main);
+            lucide.createIcons();
+            updateLiveClockUI();
+        }
+
+        // ==================== 1. DASHBOARD ====================
+        function renderDashboard(el) {
+            const todayName = getTodayDayName();
+            const todaySch = SCHEDULES.filter(s => s.day === todayName);
+            const { dateStr, timeStr } = getLiveFormattedDateTime();
+
+            el.innerHTML = `
+                <div class="rounded-3xl bg-gradient-to-r from-slate-900 via-ocean-800 to-ocean-600 text-white p-6 sm:p-8 shadow-xl mb-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-200 text-xs font-semibold border border-cyan-400/30 mb-3">
+                                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                                <span id="live-dash-date">${dateStr}</span> • <span id="live-dash-time">${timeStr}</span>
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Halo, ${db.settings.coachName || 'Coach Careen Swim'}!</h2>
+                            <p class="text-ocean-100 text-sm mt-1.5 max-w-2xl">Kelola siswa <b>Privat & Reguler</b>, pantau teknik gerakan, dan kirim laporan PDF 4 pertemuan utuh ke WhatsApp orang tua.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2.5 shrink-0">
+                            <button onclick="openStudentModal()" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-ocean-50 font-bold text-sm shadow flex items-center gap-2 transition">
+                                <i data-lucide="user-plus" class="w-4 h-4 text-ocean-600"></i> + Tambah Siswa
+                            </button>
+                            <button onclick="openAssessmentModal()" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-900 font-bold text-sm shadow flex items-center gap-2 transition">
+                                <i data-lucide="clipboard-plus" class="w-4 h-4"></i> + Input Latihan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="w-10 h-10 rounded-xl bg-ocean-100 text-ocean-600 flex items-center justify-center mb-3"><i data-lucide="users" class="w-5 h-5"></i></div>
+                        <p class="text-2xl font-extrabold text-slate-900">${db.students.length}</p>
+                        <p class="text-xs font-medium text-slate-500">Total Siswa Aktif</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center mb-3"><i data-lucide="activity" class="w-5 h-5"></i></div>
+                        <p class="text-2xl font-extrabold text-slate-900">${db.sessions.length}</p>
+                        <p class="text-xs font-medium text-slate-500">Total Sesi Evaluasi</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3"><i data-lucide="message-circle" class="w-5 h-5"></i></div>
+                        <p class="text-2xl font-extrabold text-slate-900">${db.students.filter(s => s.waNumber).length}</p>
+                        <p class="text-xs font-medium text-slate-500">WA Orang Tua Terhubung</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center mb-3"><i data-lucide="calendar" class="w-5 h-5"></i></div>
+                        <p class="text-lg font-extrabold text-slate-900 truncate">${todayName}</p>
+                        <p class="text-xs font-medium text-slate-500">${todaySch.length > 0 ? todaySch[0].cohort : 'Tidak ada jadwal hari ini'}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-800">Ringkasan Siswa & Target Latihan</h3>
+                            <button onclick="switchTab('students')" class="text-xs font-bold text-ocean-600 hover:underline">Kelola Semua →</button>
+                        </div>
+                        <div class="space-y-3">
+                            ${db.students.map(s => {
+                                const sess = db.sessions.filter(x => x.studentId === s.id).sort((a, b) => b.date.localeCompare(a.date));
+                                const latest = sess[0];
+                                const avg = latest ? calcSessionAvg(latest.scores).toFixed(2) : '-';
+                                return `
+                                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-10 h-10 rounded-full bg-ocean-600 text-white font-bold flex items-center justify-center shrink-0">${s.name[0]}</div>
+                                                <div>
+                                                    <p class="font-bold text-sm text-slate-900 flex flex-wrap items-center gap-1.5">
+                                                        ${s.name}
+                                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.classType === 'Privat' ? 'bg-amber-100 text-amber-800' : 'bg-ocean-100 text-ocean-800'}">${s.classType || 'Reguler'}</span>
+                                                    </p>
+                                                    <p class="text-xs text-slate-500">${s.cohort} ${s.classTime ? '• ' + s.classTime : ''} • Skor: <b class="text-ocean-700">${avg}/4</b></p>
+                                                </div>
+                                            </div>
+                                            <button onclick="shareStudentLatestWA('${s.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                                                <i data-lucide="send" class="w-3.5 h-3.5"></i> Share WA Ortu
+                                            </button>
+                                        </div>
+                                        ${latest ? `
+                                            <div class="flex items-start gap-2 p-2.5 rounded-lg bg-cyan-50 border border-cyan-200 text-xs text-slate-700">
+                                                <i data-lucide="target" class="w-4 h-4 text-ocean-600 shrink-0 mt-0.5"></i>
+                                                <div><span class="font-bold text-ocean-800">Target:</span> ${latest.planFocus || '-'} — <span class="text-slate-600">${latest.planTarget || '-'}</span></div>
+                                            </div>
+                                        ` : `<p class="text-xs text-slate-400 italic">Belum ada evaluasi latihan.</p>`}
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                    <div class="space-y-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                            <h3 class="font-bold text-slate-800 mb-3">Rubrik Penilaian (Skala 1–4)</h3>
+                            <div class="space-y-2 text-xs">
+                                ${[1,2,3,4].map(n => `
+                                    <div class="p-2.5 rounded-xl border ${SCORE_INFO[n].cls}">
+                                        <p class="font-bold">${n} = ${SCORE_INFO[n].label} ${SCORE_INFO[n].stars}</p>
+                                        <p class="opacity-80 mt-0.5">${SCORE_INFO[n].desc}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ==================== 2. DATA SISWA ====================
+        function renderStudents(el) {
+            const filtered = db.students.filter(s => {
+                const matchCohort = filterCohort === 'Semua' || s.cohort === filterCohort || s.classType === filterCohort;
+                const matchSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.parentName.toLowerCase().includes(searchQuery.toLowerCase());
+                return matchCohort && matchSearch;
+            });
+
+            el.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Manajemen Data Siswa & Kelas</h2>
+                        <p class="text-xs text-slate-500">Dilengkapi kategori <b>Privat / Reguler</b>, jam latihan, dan nomor WA orang tua otomatis.</p>
+                    </div>
+                    <button onclick="openStudentModal()" class="px-4 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-sm font-bold shadow flex items-center justify-center gap-2">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i> + Tambah Siswa Baru
+                    </button>
+                </div>
+
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-5 flex flex-col sm:flex-row gap-3 items-center justify-between">
+                    <div class="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto">
+                        ${['Semua', 'Privat', 'Reguler', 'Rabu–Jumat', 'Sabtu–Minggu'].map(c => `
+                            <button onclick="filterCohort='${c}'; renderStudents(document.getElementById('main-content')); lucide.createIcons();" class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${filterCohort === c ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${c}</button>
+                        `).join('')}
+                    </div>
+                    <div class="relative w-full sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input type="text" value="${searchQuery}" oninput="searchQuery=this.value; renderStudents(document.getElementById('main-content')); lucide.createIcons();" placeholder="Cari nama anak / ortu..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 outline-none focus:border-ocean-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${filtered.map(s => {
+                        const hist = db.sessions.filter(x => x.studentId === s.id).sort((a, b) => b.date.localeCompare(a.date));
+                        const latest = hist[0];
+                        return `
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:border-ocean-300 transition">
+                                <div>
+                                    <div class="flex items-start justify-between gap-2 mb-3">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-ocean-600 to-cyan-400 text-white font-extrabold flex items-center justify-center">${s.name[0]}</div>
+                                            <div>
+                                                <h3 class="font-bold text-slate-900 text-base">${s.name}</h3>
+                                                <p class="text-xs text-slate-500">${s.age} • ${s.level || 'Pemula'}</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex flex-col items-end gap-1 shrink-0">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.classType === 'Privat' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-ocean-50 text-ocean-700 border border-ocean-200'}">${s.classType || 'Reguler'}</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">${s.cohort}</span>
+                                        </div>
+                                    </div>
+                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1 mb-3">
+                                        <p class="text-slate-600"><span class="text-slate-400">Jam Latihan:</span> <b>${s.classTime || '-'}</b></p>
+                                        <p class="text-slate-600"><span class="text-slate-400">Orang Tua:</span> <b>${s.parentName}</b></p>
+                                        <p class="text-slate-600"><span class="text-slate-400">WhatsApp:</span> <b class="text-emerald-700">${s.waNumber}</b></p>
+                                        <p class="text-slate-600"><span class="text-slate-400">Riwayat:</span> <b>${hist.length} Sesi</b> ${latest ? `• <b>${calcSessionAvg(latest.scores).toFixed(2)}/4</b>` : ''}</p>
+                                    </div>
+                                </div>
+                                <div class="space-y-2">
+                                    <button onclick="shareStudentLatestWA('${s.id}')" class="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                                        <i data-lucide="send" class="w-3.5 h-3.5"></i> Share ke WA Ortu
+                                    </button>
+                                    <div class="grid grid-cols-3 gap-1.5">
+                                        <button onclick="openAssessmentModal('${s.id}')" class="py-1.5 rounded-lg bg-ocean-50 hover:bg-ocean-100 text-ocean-700 text-[11px] font-bold">+ Nilai</button>
+                                        <button onclick="historyStudentId='${s.id}'; switchTab('history');" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Riwayat</button>
+                                        <button onclick="openStudentModal('${s.id}')" class="py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Edit</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function openStudentModal(editId = null) {
+            const st = editId ? db.students.find(s => s.id === editId) : null;
+            openModal(`
+                <form onsubmit="saveStudent(event, '${editId || ''}')" class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-lg font-bold text-slate-900">${st ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Anak</label>
+                            <input id="st-name" type="text" required value="${st ? st.name : ''}" placeholder="Contoh: Bima Saputra" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Usia</label>
+                            <input id="st-age" type="text" required value="${st ? st.age : ''}" placeholder="Contoh: 7 Tahun" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Level / Kelompok</label>
+                            <input id="st-level" type="text" value="${st ? (st.level || '') : 'Pemula Dasar'}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Grup Hari</label>
+                            <select id="st-cohort" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-ocean-500">
+                                <option value="Rabu–Jumat" ${st && st.cohort === 'Rabu–Jumat' ? 'selected' : ''}>Rabu–Jumat</option>
+                                <option value="Sabtu–Minggu" ${st && st.cohort === 'Sabtu–Minggu' ? 'selected' : ''}>Sabtu–Minggu</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jenis Kelas</label>
+                            <select id="st-class-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white font-semibold outline-none focus:border-ocean-500">
+                                <option value="Reguler" ${!st || st.classType !== 'Privat' ? 'selected' : ''}>Reguler</option>
+                                <option value="Privat" ${st && st.classType === 'Privat' ? 'selected' : ''}>Privat</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jam Latihan (Mulai – Selesai)</label>
+                            <input id="st-class-time" type="text" value="${st ? (st.classTime || '') : '16:00 - 17:30 WIB'}" placeholder="Contoh: 16:00 - 17:30 WIB" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nama Orang Tua / Wali</label>
+                            <input id="st-parent" type="text" required value="${st ? (st.parentName || '') : ''}" placeholder="Contoh: Ibu Maya Putri" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Nomor WhatsApp Ortu</label>
+                            <input id="st-wa" type="tel" required value="${st ? (st.waNumber || '') : ''}" placeholder="Contoh: 081234567890" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Catatan Awal (Opsional)</label>
+                        <textarea id="st-note" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500">${st ? (st.initialNote || '') : ''}</textarea>
+                    </div>
+                    <div class="flex items-center justify-between pt-2">
+                        ${st ? `<button type="button" onclick="deleteStudent('${st.id}')" class="px-4 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">Hapus Siswa</button>` : '<div></div>'}
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-sm font-bold shadow">Simpan Data Siswa</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveStudent(e, editId) {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('st-name').value.trim(),
+                age: document.getElementById('st-age').value.trim(),
+                level: document.getElementById('st-level').value.trim() || 'Pemula',
+                cohort: document.getElementById('st-cohort').value,
+                classType: document.getElementById('st-class-type').value || 'Reguler',
+                classTime: document.getElementById('st-class-time').value.trim(),
+                parentName: document.getElementById('st-parent').value.trim(),
+                waNumber: formatWANumber(document.getElementById('st-wa').value.trim()),
+                initialNote: document.getElementById('st-note').value.trim()
+            };
+            if (editId) {
+                const idx = db.students.findIndex(s => s.id === editId);
+                if (idx >= 0) db.students[idx] = { ...db.students[idx], ...data };
+                showToast('Data siswa berhasil diperbarui.');
+            } else {
+                const newSt = { id: 'st-' + Date.now(), ...data };
+                db.students.push(newSt);
+                if (!reportStudentId) reportStudentId = newSt.id;
+                showToast('Siswa baru berhasil ditambahkan!');
+            }
+            saveDB();
+            closeModal();
+            switchTab(activeTab);
+        }
+
+        function deleteStudent(id) {
+            db.students = db.students.filter(s => s.id !== id);
+            db.sessions = db.sessions.filter(s => s.studentId !== id);
+            if (reportStudentId === id) reportStudentId = db.students[0]?.id || '';
+            saveDB();
+            closeModal();
+            switchTab(activeTab);
+            showToast('Siswa berhasil dihapus.', 'info');
+        }
+
+        // ==================== 3. INPUT / EDIT EVALUASI ====================
+        function openAssessmentModal(preselectStudentId = '', editSessionId = '') {
+            if (db.students.length === 0) return showToast('Tambahkan data siswa terlebih dahulu!', 'error');
+            const existing = editSessionId ? db.sessions.find(x => x.id === editSessionId) : null;
+            const selectedStId = existing ? existing.studentId : preselectStudentId;
+
+            openModal(`
+                <form onsubmit="saveAssessment(event, false, '${editSessionId}')" class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900">${existing ? 'Edit Evaluasi Pertemuan' : 'Input Perkembangan Latihan'}</h3>
+                            <p class="text-xs text-slate-500">Indikator Gerakan (Skala 1–4) + Rencana Target</p>
+                        </div>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Pilih Siswa</label>
+                            <select id="as-student" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white font-semibold">
+                                ${db.students.map(s => `<option value="${s.id}" ${s.id === selectedStId ? 'selected' : ''}>${s.name} (${s.classType || 'Reguler'} • ${s.cohort})</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Latihan</label>
+                            <div class="flex items-center gap-1.5">
+                                <input id="as-date" type="date" required value="${existing ? existing.date : getTodayISODate()}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                                <button type="button" onclick="setInputDateToday('as-date')" class="px-2.5 py-2 rounded-xl bg-ocean-50 hover:bg-ocean-100 text-ocean-700 border border-ocean-200 text-[11px] font-bold shrink-0">Hari Ini</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Pertemuan ke- (1–4)</label>
+                            <input id="as-meet" type="number" min="1" max="99" value="${existing ? existing.meetingNum : 1}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Jarak Tempuh (meter)</label>
+                            <input id="as-dist" type="number" min="0" value="${existing ? existing.distance : 10}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+                        </div>
+                    </div>
+                    <div class="space-y-3 max-h-[38vh] overflow-y-auto pr-1 border-y border-slate-100 py-3">
+                        ${INDICATOR_CATEGORIES.map(cat => `
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                                <p class="text-xs font-extrabold text-ocean-800">${cat.title}</p>
+                                ${cat.items.map(ind => {
+                                    const curVal = existing && existing.scores && existing.scores[ind.id] ? existing.scores[ind.id] : 3;
+                                    return `
+                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-slate-200/60">
+                                            <div>
+                                                <p class="text-xs font-bold text-slate-800">${ind.label}</p>
+                                                <p class="text-[11px] text-slate-500">${ind.desc || ''}</p>
+                                            </div>
+                                            <select id="sc-${ind.id}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-slate-50 text-ocean-900 shrink-0">
+                                                <option value="1" ${curVal == 1 ? 'selected' : ''}>1 — Perlu Bimbingan</option>
+                                                <option value="2" ${curVal == 2 ? 'selected' : ''}>2 — Berkembang</option>
+                                                <option value="3" ${curVal == 3 ? 'selected' : ''}>3 — Baik</option>
+                                                <option value="4" ${curVal == 4 ? 'selected' : ''}>4 — Mahir</option>
+                                            </select>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Catatan Evaluasi Pelatih</label>
+                        <textarea id="as-note" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${existing ? (existing.note || '') : ''}</textarea>
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-cyan-50/70 border border-cyan-200 space-y-2.5">
+                        <p class="text-xs font-extrabold text-ocean-900">🎯 Rencana Target Latihan Selanjutnya</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input id="as-plan-focus" type="text" value="${existing ? (existing.planFocus || '') : ''}" placeholder="Fokus gerakan" class="w-full px-3 py-2 rounded-xl border border-cyan-200 bg-white text-xs">
+                            <input id="as-plan-target" type="text" value="${existing ? (existing.planTarget || '') : ''}" placeholder="Target jarak/durasi" class="w-full px-3 py-2 rounded-xl border border-cyan-200 bg-white text-xs">
+                            <input id="as-plan-home" type="text" value="${existing ? (existing.planHome || '') : ''}" placeholder="Latihan rumah (opsional)" class="w-full px-3 py-2 rounded-xl border border-cyan-200 bg-white text-xs">
+                            <input id="as-plan-next" type="text" value="${existing ? (existing.planNextMeeting || '') : ''}" placeholder="Agenda pertemuan berikutnya" class="w-full px-3 py-2 rounded-xl border border-cyan-200 bg-white text-xs">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Batal</button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow">Simpan Evaluasi</button>
+                        <button type="button" onclick="saveAssessment(event, true, '${editSessionId}')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow flex items-center gap-1.5">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i> Simpan & Share WA
+                        </button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveAssessment(e, sendToWA = false, editSessionId = '') {
+            if (e && e.preventDefault) e.preventDefault();
+            const studentId = document.getElementById('as-student').value;
+            const scores = {};
+            ALL_INDICATORS.forEach(ind => {
+                const el = document.getElementById(`sc-${ind.id}`);
+                scores[ind.id] = el ? parseInt(el.value, 10) : 3;
+            });
+            const data = {
+                studentId,
+                date: document.getElementById('as-date').value,
+                meetingNum: parseInt(document.getElementById('as-meet').value, 10) || 1,
+                distance: parseInt(document.getElementById('as-dist').value, 10) || 0,
+                scores,
+                note: document.getElementById('as-note').value.trim(),
+                planFocus: document.getElementById('as-plan-focus').value.trim(),
+                planTarget: document.getElementById('as-plan-target').value.trim(),
+                planHome: document.getElementById('as-plan-home').value.trim(),
+                planNextMeeting: document.getElementById('as-plan-next').value.trim()
+            };
+            let savedObj = null;
+            if (editSessionId) {
+                const idx = db.sessions.findIndex(x => x.id === editSessionId);
+                if (idx >= 0) { db.sessions[idx] = { ...db.sessions[idx], ...data }; savedObj = db.sessions[idx]; }
+                showToast('Evaluasi berhasil diperbarui!');
+            } else {
+                savedObj = { id: 'se-' + Date.now(), ...data };
+                db.sessions.push(savedObj);
+                showToast('Evaluasi baru berhasil disimpan!');
+            }
+            saveDB();
+            closeModal();
+            switchTab(activeTab);
+            if (sendToWA && savedObj) {
+                const student = db.students.find(s => s.id === studentId);
+                if (student) sendWA(student.waNumber, buildSessionWAMessage(student, savedObj));
+            }
+        }
+
+        // ==================== 4. JADWAL & WA ====================
+        function renderSchedule(el) {
+            el.innerHTML = `
+                <div class="mb-5">
+                    <h2 class="text-xl font-extrabold text-slate-900">Jadwal Latihan & Pengingat WhatsApp</h2>
+                    <p class="text-xs text-slate-500">Kirim pengingat jadwal latihan lengkap dengan jenis kelas & jam latihan siswa.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    ${SCHEDULES.map(sch => {
+                        const pupils = db.students.filter(s => s.cohort === sch.cohort);
+                        return `
+                            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                                    <div>
+                                        <h3 class="font-extrabold text-slate-900">${sch.day}</h3>
+                                        <p class="text-xs text-slate-500">${sch.time} • ${sch.pool}</p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-ocean-50 text-ocean-700 text-[11px] font-bold">${sch.cohort}</span>
+                                </div>
+                                <div class="space-y-2">
+                                    ${pupils.length === 0 ? `<p class="text-xs text-slate-400 italic">Belum ada siswa di grup ini.</p>` : pupils.map(s => `
+                                        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                                            <div>
+                                                <p class="font-bold text-slate-800">${s.name} <span class="text-[10px] font-bold text-ocean-700">(${s.classType || 'Reguler'})</span></p>
+                                                <p class="text-[11px] text-slate-500">${s.classTime || sch.time} • ${s.parentName}</p>
+                                            </div>
+                                            <button onclick="sendWA('${s.waNumber}', 'Halo *${s.parentName}* 👋, mengingatkan jadwal latihan renang ananda *${s.name}* (*${s.classType || 'Reguler'}*) hari *${sch.day}* pukul *${s.classTime || sch.time}* di ${sch.pool}. Sampai jumpa di kolam! 🌊')" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold flex items-center gap-1">
+                                                <i data-lucide="bell" class="w-3 h-3"></i> Ingatkan
+                                            </button>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // ==================== 5. RIWAYAT BULANAN ====================
+        function getMonthLabel(ym) {
+            if (!ym || ym === 'all') return 'Semua Bulan (Keseluruhan)';
+            const [y, m] = ym.split('-');
+            const names = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+            return `${names[parseInt(m, 10) - 1] || m} ${y}`;
+        }
+
+        function getAvailableMonths() {
+            const set = new Set(db.sessions.map(s => (s.date || '').slice(0, 7)).filter(Boolean));
+            set.add(getTodayISODate().slice(0, 7));
+            return Array.from(set).sort((a, b) => b.localeCompare(a));
+        }
+
+        function renderHistoryPage(el) {
+            const months = getAvailableMonths();
+            const filtered = db.sessions.filter(s => {
+                const matchSt = historyStudentId === 'all' || s.studentId === historyStudentId;
+                const matchM = historyMonth === 'all' || (s.date || '').startsWith(historyMonth);
+                return matchSt && matchM;
+            }).sort((a, b) => b.date.localeCompare(a.date));
+
+            const monthlyMap = new Map();
+            filtered.forEach(s => {
+                const mKey = (s.date || '').slice(0, 7) || 'unknown';
+                const gKey = `${mKey}__${s.studentId}`;
+                if (!monthlyMap.has(gKey)) monthlyMap.set(gKey, { monthKey: mKey, studentId: s.studentId, sessions: [] });
+                monthlyMap.get(gKey).sessions.push(s);
+            });
+            const monthlyGroups = Array.from(monthlyMap.values());
+
+            el.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-slate-900">Riwayat Hasil Bulanan</h2>
+                        <p class="text-xs text-slate-500">Rekap otomatis per bulan untuk setiap siswa.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+                            <button onclick="historyViewMode='monthly'; renderHistoryPage(document.getElementById('main-content')); lucide.createIcons();" class="px-3 py-1.5 rounded-lg text-xs font-bold ${historyViewMode === 'monthly' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Rekap Bulanan</button>
+                            <button onclick="historyViewMode='sessions'; renderHistoryPage(document.getElementById('main-content')); lucide.createIcons();" class="px-3 py-1.5 rounded-lg text-xs font-bold ${historyViewMode === 'sessions' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Detail Sesi</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <select onchange="historyMonth=this.value; renderHistoryPage(document.getElementById('main-content')); lucide.createIcons();" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-ocean-800">
+                        <option value="all" ${historyMonth === 'all' ? 'selected' : ''}>Semua Bulan</option>
+                        ${months.map(m => `<option value="${m}" ${historyMonth === m ? 'selected' : ''}>${getMonthLabel(m)}</option>`).join('')}
+                    </select>
+                    <select onchange="historyStudentId=this.value; renderHistoryPage(document.getElementById('main-content')); lucide.createIcons();" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold text-slate-700">
+                        <option value="all" ${historyStudentId === 'all' ? 'selected' : ''}>Semua Siswa</option>
+                        ${db.students.map(s => `<option value="${s.id}" ${historyStudentId === s.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+                    </select>
+                </div>
+                ${historyViewMode === 'monthly' ? `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${monthlyGroups.map(g => {
+                            const st = db.students.find(x => x.id === g.studentId);
+                            if (!st) return '';
+                            const mAvg = (g.sessions.reduce((sum, x) => sum + calcSessionAvg(x.scores), 0) / g.sessions.length).toFixed(2);
+                            return `
+                                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                                    <div class="flex items-start justify-between">
+                                        <div>
+                                            <span class="px-2 py-0.5 rounded-full bg-ocean-50 text-ocean-700 text-[11px] font-bold">${getMonthLabel(g.monthKey)}</span>
+                                            <h3 class="text-base font-extrabold text-slate-900 mt-1">${st.name}</h3>
+                                            <p class="text-[11px] text-slate-500">${st.classType || 'Reguler'} • ${st.classTime || '-'}</p>
+                                        </div>
+                                        <p class="text-2xl font-extrabold text-ocean-700">${mAvg}</p>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <button onclick="reportStudentId='${st.id}'; reportMonth='${g.monthKey}'; switchTab('report');" class="py-2 rounded-xl bg-ocean-600 text-white text-xs font-bold">Buka Laporan PDF</button>
+                                        <button onclick="shareStudentLatestWA('${st.id}')" class="py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">Share WA</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('') || `<p class="text-sm text-slate-400">Belum ada data pada filter ini.</p>`}
+                    </div>
+                ` : `
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+                        ${filtered.map(s => {
+                            const st = db.students.find(x => x.id === s.studentId);
+                            return `
+                                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                                    <div>
+                                        <p class="font-bold text-slate-900">${s.date} • P${s.meetingNum} • ${st ? st.name : 'Siswa'} (${calcSessionAvg(s.scores).toFixed(2)}/4)</p>
+                                        <p class="text-slate-500">${s.note || '-'}</p>
+                                    </div>
+                                    <div class="flex gap-1.5 shrink-0">
+                                        <button onclick="shareSessionWA('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white font-bold">WA</button>
+                                        <button onclick="openAssessmentModal('${s.studentId}', '${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-ocean-100 text-ocean-800 font-bold">Edit</button>
+                                        <button onclick="db.sessions=db.sessions.filter(x=>x.id!=='${s.id}'); saveDB(); renderHistoryPage(document.getElementById('main-content')); lucide.createIcons();" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 font-bold">Hapus</button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('') || `<p class="p-6 text-sm text-slate-400 text-center">Belum ada sesi.</p>`}
+                    </div>
+                `}
+            `;
+        }
+
+        // ==================== 6. LAPORAN PDF 4 PERTEMUAN ====================
+        function getReportSessions(studentId, monthFilter) {
+            return db.sessions
+                .filter(s => s.studentId === studentId && (monthFilter === 'all' || (s.date || '').startsWith(monthFilter)))
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .slice(-4);
+        }
+
+        function openEditReportModal(studentId) {
+            const last4 = getReportSessions(studentId, reportMonth);
+            const latest = last4[last4.length - 1];
+            const curTitle = reportMeta.title || (reportMonth === 'all' ? 'Laporan Perkembangan (4 Pertemuan Terakhir)' : `Laporan Perkembangan Bulanan — ${getMonthLabel(reportMonth)}`);
+            openModal(`
+                <form onsubmit="saveReportEdit(event)" class="p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-lg font-bold text-slate-900">Edit Isi & Tanggal Laporan PDF</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input id="rep-ed-title" type="text" value="${curTitle}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                        <div class="flex items-center gap-1.5">
+                            <input id="rep-ed-date" type="date" value="${reportCustomDate}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                            <button type="button" onclick="setInputDateToday('rep-ed-date')" class="px-2.5 py-2 rounded-xl bg-ocean-50 text-ocean-700 border border-ocean-200 text-[11px] font-bold shrink-0">Hari Ini</button>
+                        </div>
+                    </div>
+                    <textarea id="rep-ed-eval" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">${reportMeta.evaluation || (latest ? latest.note : '')}</textarea>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input id="rep-ed-focus" type="text" value="${reportMeta.planFocus || (latest ? latest.planFocus : '')}" placeholder="Fokus Gerakan" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                        <input id="rep-ed-target" type="text" value="${reportMeta.planTarget || (latest ? latest.planTarget : '')}" placeholder="Target Jarak/Durasi" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                        <input id="rep-ed-home" type="text" value="${reportMeta.planHome || (latest ? latest.planHome : '')}" placeholder="Latihan Rumah" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                        <input id="rep-ed-next" type="text" value="${reportMeta.planNextMeeting || (latest ? latest.planNextMeeting : '')}" placeholder="Agenda Berikutnya" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-ocean-600 text-white text-sm font-bold shadow">Terapkan ke Laporan</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function saveReportEdit(e) {
+            e.preventDefault();
+            reportCustomDate = document.getElementById('rep-ed-date').value || reportCustomDate;
+            reportMeta = {
+                title: document.getElementById('rep-ed-title').value.trim(),
+                evaluation: document.getElementById('rep-ed-eval').value.trim(),
+                planFocus: document.getElementById('rep-ed-focus').value.trim(),
+                planTarget: document.getElementById('rep-ed-target').value.trim(),
+                planHome: document.getElementById('rep-ed-home').value.trim(),
+                planNextMeeting: document.getElementById('rep-ed-next').value.trim()
+            };
+            closeModal();
+            renderReport(document.getElementById('main-content'));
+            lucide.createIcons();
+            showToast('Perubahan laporan diterapkan!');
+        }
+
+        function renderReport(el) {
+            if (db.students.length === 0) {
+                el.innerHTML = `<div class="bg-white p-8 rounded-2xl text-center text-slate-400">Belum ada data siswa.</div>`;
+                return;
+            }
+            const student = db.students.find(s => s.id === reportStudentId) || db.students[0];
+            reportStudentId = student.id;
+            const months = getAvailableMonths();
+            const last4 = getReportSessions(student.id, reportMonth);
+            const overallAvg = last4.length === 0 ? '0.00' : (last4.reduce((sum, s) => sum + calcSessionAvg(s.scores), 0) / last4.length).toFixed(2);
+            const latest = last4[last4.length - 1];
+            const displayTitle = reportMeta.title || (reportMonth === 'all' ? 'Laporan Perkembangan Bulanan (4 Pertemuan Terakhir)' : `Laporan Perkembangan Bulanan — ${getMonthLabel(reportMonth)}`);
+            const displayDate = reportCustomDate ? new Date(reportCustomDate + 'T00:00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
+            el.innerHTML = `
+                <div class="no-print bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select onchange="reportStudentId=this.value; reportMeta={title:'',evaluation:'',planFocus:'',planTarget:'',planHome:'',planNextMeeting:''}; renderReport(document.getElementById('main-content')); lucide.createIcons();" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-sm text-ocean-800">
+                            ${db.students.map(s => `<option value="${s.id}" ${s.id === student.id ? 'selected' : ''}>${s.name}</option>`).join('')}
+                        </select>
+                        <select onchange="reportMonth=this.value; reportMeta={title:'',evaluation:'',planFocus:'',planTarget:'',planHome:'',planNextMeeting:''}; renderReport(document.getElementById('main-content')); lucide.createIcons();" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-sm text-slate-700">
+                            <option value="all" ${reportMonth === 'all' ? 'selected' : ''}>4 Terakhir (Semua)</option>
+                            ${months.map(m => `<option value="${m}" ${reportMonth === m ? 'selected' : ''}>${getMonthLabel(m)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openEditReportModal('${student.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Edit Isi & Tanggal</button>
+                        <button onclick="downloadAndSharePDFToWA('${student.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow">Unduh PDF & Share WA</button>
+                        <button onclick="downloadReportPDF('${student.name.replace(/'/g, '')}', '${getMonthLabel(reportMonth)}')" class="px-3.5 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow">Simpan PDF</button>
+                        <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow">Cetak</button>
+                    </div>
+                </div>
+
+                <div id="printable-report" class="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 max-w-4xl mx-auto space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-slate-900 pb-4 page-break-inside-avoid">
+                        <div class="flex items-center gap-3">
+                            <div id="report-logo-box" class="w-14 h-14 rounded-2xl bg-[#d1f2f6] flex items-center justify-center overflow-hidden shadow shrink-0 border border-slate-200">${getLogoHTML()}</div>
+                            <div>
+                                <h2 class="text-xl font-extrabold text-slate-900 tracking-tight leading-none uppercase">${db.settings.brandName || 'Careen Swim'}</h2>
+                                <p class="text-xs font-bold text-ocean-700 mt-1">${displayTitle}</p>
+                            </div>
+                        </div>
+                        <div class="text-left sm:text-right text-xs text-slate-600">
+                            <p class="font-bold text-slate-900">${student.name} <span class="font-normal text-slate-500">(${student.age})</span></p>
+                            <p>Kelas: <b>${student.classType || 'Reguler'}</b> • ${student.cohort} ${student.classTime ? '• ' + student.classTime : ''}</p>
+                            <p>Orang Tua: <b>${student.parentName}</b></p>
+                        </div>
+                    </div>
+
+                    <div id="report-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 page-break-inside-avoid">
+                        <div class="p-3.5 rounded-2xl bg-ocean-50 border border-ocean-200 text-center">
+                            <p class="text-[10px] font-bold text-ocean-700 uppercase">Rata-Rata Akhir</p>
+                            <p class="text-2xl font-extrabold text-ocean-900 mt-0.5">${overallAvg}</p>
+                            <p class="text-[10px] text-slate-500">dari 4.00</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+                            <p class="text-[10px] font-bold text-slate-500 uppercase">Sesi Dirangkum</p>
+                            <p class="text-2xl font-extrabold text-slate-900 mt-0.5">${last4.length}</p>
+                            <p class="text-[10px] text-slate-500">pertemuan</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 text-center">
+                            <p class="text-[10px] font-bold text-cyan-800 uppercase">Jarak Terakhir</p>
+                            <p class="text-2xl font-extrabold text-cyan-900 mt-0.5">${latest ? latest.distance : 0}m</p>
+                            <p class="text-[10px] text-slate-500">capaian sesi akhir</p>
+                        </div>
+                        <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                            <p class="text-[10px] font-bold text-emerald-700 uppercase">Total Jarak</p>
+                            <p class="text-2xl font-extrabold text-emerald-900 mt-0.5">${last4.reduce((sum, s) => sum + (parseInt(s.distance, 10) || 0), 0)}m</p>
+                            <p class="text-[10px] text-slate-500">akumulasi periode</p>
+                        </div>
+                    </div>
+
+                    ${last4.length > 0 ? `
+                        <div id="report-charts-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 page-break-inside-avoid">
+                            <div class="p-4 rounded-2xl border border-slate-200 bg-white">
+                                <h4 class="text-xs font-extrabold text-slate-800 mb-3">Tren Perkembangan per Pertemuan</h4>
+                                <div class="h-44 relative"><canvas id="trendChart"></canvas></div>
+                            </div>
+                            <div class="p-4 rounded-2xl border border-slate-200 bg-white">
+                                <h4 class="text-xs font-extrabold text-slate-800 mb-3">Rata-Rata per Kelompok Gerakan</h4>
+                                <div class="h-44 relative"><canvas id="catChart"></canvas></div>
+                            </div>
+                        </div>
+
+                        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                            <div class="px-4 py-2.5 bg-slate-900 text-white text-xs font-bold flex items-center justify-between">
+                                <span>Rincian Nilai Indikator Gerakan (Skala 1–4)</span>
+                                <span class="text-cyan-300">Periode: ${getMonthLabel(reportMonth)}</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-xs text-left">
+                                    <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                        <tr>
+                                            <th class="px-3 py-2 font-bold">Indikator Gerakan</th>
+                                            ${last4.map((s, i) => `<th class="px-3 py-2 text-center font-bold">P${i+1}<br><span class="text-[10px] font-normal text-slate-400">${s.date.slice(5)}</span></th>`).join('')}
+                                            <th class="px-3 py-2 text-center font-bold bg-ocean-50 text-ocean-800">Rata2</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        ${INDICATOR_CATEGORIES.map(cat => `
+                                            <tr class="bg-slate-50/70"><td colspan="${last4.length + 2}" class="px-3 py-1.5 font-extrabold text-[11px] text-ocean-800">${cat.title}</td></tr>
+                                            ${cat.items.map(ind => {
+                                                const vals = last4.map(s => (s.scores && s.scores[ind.id]) ? s.scores[ind.id] : 0).filter(v => v > 0);
+                                                const indAvg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : '-';
+                                                return `
+                                                    <tr>
+                                                        <td class="px-3 py-2 text-slate-700 font-medium">${ind.label}</td>
+                                                        ${last4.map(s => `<td class="px-3 py-2 text-center font-bold text-slate-800">${(s.scores && s.scores[ind.id]) ? s.scores[ind.id] : '-'}</td>`).join('')}
+                                                        <td class="px-3 py-2 text-center font-extrabold text-ocean-700 bg-ocean-50/50">${indAvg}</td>
+                                                    </tr>
+                                                `;
+                                            }).join('')}
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="report-bottom-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 page-break-inside-avoid">
+                            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                                <h4 class="text-xs font-extrabold text-slate-900 uppercase">Evaluasi Menyeluruh Pelatih</h4>
+                                <p class="text-xs text-slate-700 whitespace-pre-line">${reportMeta.evaluation || (latest ? latest.note : '-')}</p>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-cyan-50 border border-cyan-200 space-y-1.5">
+                                <h4 class="text-xs font-extrabold text-ocean-900 uppercase">🎯 Rencana Target Selanjutnya</h4>
+                                <ul class="text-xs text-slate-700 space-y-1">
+                                    <li>• <b>Fokus:</b> ${reportMeta.planFocus || (latest ? latest.planFocus : '-')}</li>
+                                    <li>• <b>Target:</b> ${reportMeta.planTarget || (latest ? latest.planTarget : '-')}</li>
+                                    <li>• <b>Latihan Rumah:</b> ${reportMeta.planHome || (latest ? latest.planHome : '-')}</li>
+                                    <li>• <b>Agenda:</b> ${reportMeta.planNextMeeting || (latest ? latest.planNextMeeting : '-')}</li>
+                                </ul>
+                            </div>
+                        </div>
+                    ` : `<div class="p-8 rounded-2xl bg-slate-50 text-center text-sm text-slate-500">Belum ada data pada periode ini.</div>`}
+
+                    <div class="pt-4 border-t border-slate-200 flex items-end justify-between text-xs page-break-inside-avoid">
+                        <div class="text-slate-500">
+                            <p class="font-semibold">Skala Penilaian:</p>
+                            <p class="text-[11px]">1 = Perlu Bimbingan • 2 = Berkembang • 3 = Baik • 4 = Mahir</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-slate-500">${displayDate}</p>
+                            <p class="font-bold text-slate-800 mt-1">Pelatih ${db.settings.brandName || 'Careen Swim'},</p>
+                            <div class="h-10"></div>
+                            <p class="font-extrabold text-slate-900 underline">${db.settings.coachName || 'Coach Careen Swim'}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                const ctx1 = document.getElementById('trendChart');
+                if (ctx1 && last4.length) {
+                    if (reportTrendChart) reportTrendChart.destroy();
+                    reportTrendChart = new Chart(ctx1, {
+                        type: 'line',
+                        data: { labels: last4.map((s, i) => `P${i+1}`), datasets: [{ data: last4.map(s => calcSessionAvg(s.scores).toFixed(2)), borderColor: '#0284c7', backgroundColor: 'rgba(6, 182, 212, 0.15)', fill: true, tension: 0.35 }] },
+                        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 4, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } }
+                    });
+                }
+                const ctx2 = document.getElementById('catChart');
+                if (ctx2 && last4.length) {
+                    if (reportCatChart) reportCatChart.destroy();
+                    reportCatChart = new Chart(ctx2, {
+                        type: 'bar',
+                        data: { labels: INDICATOR_CATEGORIES.map(c => c.short), datasets: [{ data: INDICATOR_CATEGORIES.map(cat => (last4.reduce((sum, s) => sum + calcCategoryAvg(s.scores, cat.id), 0) / last4.length).toFixed(2)), backgroundColor: INDICATOR_CATEGORIES.map(c => c.color || '#0284c7'), borderRadius: 8 }] },
+                        options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 4, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } }
+                    });
+                }
+            }, 60);
+        }
+
+        // ==================== 7. PENGATURAN & BACKUP ====================
+        function renderSettingsPage(el) {
+            el.innerHTML = `
+                <div class="max-w-4xl mx-auto space-y-6">
+                    <h2 class="text-xl font-extrabold text-slate-900">Pengaturan Brand, Logo, PIN & Backup</h2>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                            <div class="w-20 h-20 rounded-2xl bg-[#d1f2f6] border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">${getLogoHTML()}</div>
+                            <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                                <input id="set-brand-name" type="text" value="${db.settings.brandName || 'Careen Swim'}" placeholder="Nama Klub" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50">
+                                <input id="set-brand-tagline" type="text" value="${db.settings.brandTagline || 'Portal Khusus Pelatih'}" placeholder="Tagline" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50">
+                                <div class="sm:col-span-2 flex flex-wrap gap-2">
+                                    <label class="px-4 py-2 rounded-xl bg-ocean-50 text-ocean-800 border border-ocean-200 text-xs font-bold cursor-pointer">
+                                        Upload Logo Baru
+                                        <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(this)">
+                                    </label>
+                                    <button onclick="db.settings.logoDataUrl=''; saveDB(); applyBrandIdentity(); renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Reset Logo Default</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+                            <input id="set-coach-page" type="text" value="${db.settings.coachName || 'Coach Careen Swim'}" placeholder="Nama Pelatih" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50">
+                            <input id="set-pin-code-page" type="text" maxlength="6" value="${db.settings.pinCode || '1234'}" placeholder="Kode PIN" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 font-bold tracking-widest">
+                            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 px-2">
+                                <input id="set-pin-enabled-page" type="checkbox" ${db.settings.pinEnabled ? 'checked' : ''} class="w-4 h-4 accent-ocean-600"> Aktifkan Kunci PIN
+                            </label>
+                        </div>
+                        <button onclick="saveSettingsFromPage()" class="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow">Simpan Pengaturan</button>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <h3 class="text-sm font-extrabold text-slate-900">Backup & Restore Data (JSON)</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button onclick="exportJSON()" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Unduh Backup JSON</button>
+                            <label class="py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold text-center cursor-pointer">
+                                Restore File JSON
+                                <input type="file" accept=".json" class="hidden" onchange="importJSON(this)">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveSettingsFromPage() {
+            db.settings.brandName = document.getElementById('set-brand-name').value.trim() || 'Careen Swim';
+            db.settings.brandTagline = document.getElementById('set-brand-tagline').value.trim() || 'Portal Khusus Pelatih';
+            db.settings.coachName = document.getElementById('set-coach-page').value.trim() || 'Coach Careen Swim';
+            db.settings.pinEnabled = document.getElementById('set-pin-enabled-page').checked;
+            db.settings.pinCode = document.getElementById('set-pin-code-page').value.trim() || '1234';
+            saveDB();
+            applyBrandIdentity();
+            showToast('Pengaturan berhasil disimpan!');
+        }
+
+        function handleLogoUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                db.settings.logoDataUrl = e.target.result;
+                saveDB();
+                applyBrandIdentity();
+                renderSettingsPage(document.getElementById('main-content'));
+                lucide.createIcons();
+                showToast('Logo baru diterapkan!');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `careen-swim-backup-${getTodayISODate()}.json`;
+            a.click();
+            showToast('Backup JSON berhasil diunduh!');
+        }
+
+        function importJSON(input) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.students && parsed.sessions) {
+                        db = parsed;
+                        syncIndicators();
+                        saveDB();
+                        applyBrandIdentity();
+                        switchTab(activeTab);
+                        showToast('Data backup berhasil dipulihkan!');
+                    }
+                } catch { showToast('File JSON tidak valid.', 'error'); }
+            };
+            reader.readAsText(file);
+        }
+
+        // ==================== INIT ====================
+        window.onload = function() {
+            applyBrandIdentity();
+            updateLiveClockUI();
+            setInterval(updateLiveClockUI, 1000);
+            if (!currentUserEmail) {
+                showAuthOverlay();
+            } else {
+                switchTab('dashboard');
+                checkPinLock();
+            }
+        };
+    </script>
+</body>
+</html>
