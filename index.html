@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Careen Swim — Portal Pelatih</title>
-    <meta name="description" content="Portal manajemen kelas renang khusus pelatih Careen Swim dengan login Gmail, kategori Privat/Reguler, indikator gerakan dinamis, laporan PDF 4 pertemuan utuh, dan kirim WhatsApp orang tua otomatis.">
+    <meta name="description" content="Portal manajemen kelas renang khusus pelatih Careen Swim dengan login Gmail, sinkronisasi cloud antar perangkat (Firebase), kategori Privat/Reguler, indikator gerakan dinamis, laporan PDF 4 pertemuan utuh, dan kirim WhatsApp orang tua otomatis.">
     <meta name="theme-color" content="#0284c7">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,6 +22,9 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- html2pdf.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Firebase Compat SDK untuk Sinkronisasi Cloud Real-Time Antar HP & Laptop -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -174,7 +177,7 @@
             <div class="text-center">
                 <div id="auth-logo-box" class="w-16 h-16 mx-auto rounded-2xl bg-[#d1f2f6] flex items-center justify-center shadow-lg overflow-hidden mb-3 border border-slate-200"></div>
                 <h2 id="auth-brand-title" class="text-2xl font-extrabold text-slate-900 tracking-tight">Careen Swim</h2>
-                <p class="text-xs text-slate-500 mt-1">Masuk dengan akun Gmail agar seluruh data siswa, evaluasi & pengaturan tetap tersimpan per akun Anda.</p>
+                <p class="text-xs text-slate-500 mt-1">Masuk dengan akun Gmail agar data siswa, penilaian & pengaturan terpisah aman per akun dan tersinkronisasi antar perangkat.</p>
             </div>
 
             <button type="button" onclick="loginWithGoogleQuick()" class="w-full py-3 px-4 rounded-2xl border-2 border-slate-200 hover:border-ocean-400 hover:bg-ocean-50/40 bg-white text-slate-800 font-bold text-sm flex items-center justify-center gap-3 shadow-sm transition">
@@ -271,6 +274,10 @@
                     <span id="live-header-date" class="text-[11px] font-bold text-slate-200"></span>
                     <span id="live-header-time" class="text-[10px] font-semibold text-cyan-400"></span>
                 </div>
+                <div id="sync-status-badge" title="Status Sinkronisasi Cloud" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300">
+                    <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="sync-status-text">Lokal</span>
+                </div>
                 <button onclick="openAccountModal()" title="Akun Google / Gmail" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 text-xs font-bold flex items-center gap-1.5 transition">
                     <i data-lucide="user-check" class="w-4 h-4"></i>
                     <span id="header-account-label" class="hidden md:inline max-w-[110px] truncate">Akun</span>
@@ -305,8 +312,206 @@
     </nav>
 
     <script>
+        // ==================== KUNCI PENYIMPANAN (WAJIB DIPERTAHANKAN) ====================
         const STORAGE_PREFIX = 'careen_swim_account_';
         const ACTIVE_ACCOUNT_KEY = 'careen_swim_active_email';
+        const CLOUD_CONFIG_KEY = 'careen_swim_firebase_config';
+
+        // Konfigurasi Firebase Anda sudah terpasang otomatis di sini
+        const HARDCODED_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyB7XYxaWtamWgPTGzU-O3lH9LaFI0doejc",
+            authDomain: "careenswim.firebaseapp.com",
+            databaseURL: "https://careenswim-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "careenswim",
+            storageBucket: "careenswim.firebasestorage.app",
+            messagingSenderId: "768944032639",
+            appId: "1:768944032639:web:127f842f52edf1e2b2a84a",
+            measurementId: "G-LZ5WNC2C2G"
+        };
+
+        let cloudDb = null;
+        let cloudUnsubscribe = null;
+        let isApplyingRemoteUpdate = false;
+        let cloudSyncState = 'local'; // 'local' | 'connecting' | 'synced' | 'error'
+
+        function setSyncBadge(state, label) {
+            cloudSyncState = state;
+            const dot = document.getElementById('sync-status-dot');
+            const text = document.getElementById('sync-status-text');
+            if (!dot || !text) return;
+            if (state === 'synced') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = label || 'Cloud Aktif';
+            } else if (state === 'connecting') {
+                dot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-pulse';
+                text.textContent = label || 'Sinkronisasi...';
+            } else if (state === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                text.textContent = label || 'Cloud Error';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                text.textContent = label || 'Lokal';
+            }
+        }
+
+        function getSavedFirebaseConfig() {
+            if (HARDCODED_FIREBASE_CONFIG && HARDCODED_FIREBASE_CONFIG.projectId) {
+                return HARDCODED_FIREBASE_CONFIG;
+            }
+            try {
+                const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function getAccountDocId(email) {
+            return (email || 'default').toLowerCase().trim().replace(/[^a-z0-9]/g, '_');
+        }
+
+        function initCloudSync() {
+            const cfg = getSavedFirebaseConfig();
+            if (!cfg || typeof firebase === 'undefined') {
+                cloudDb = null;
+                setSyncBadge('local', 'Lokal');
+                return false;
+            }
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(cfg);
+                }
+                cloudDb = firebase.firestore();
+                setSyncBadge('synced', 'Cloud Aktif');
+                return true;
+            } catch (e) {
+                console.error('Firebase init error:', e);
+                cloudDb = null;
+                setSyncBadge('error', 'Cloud Error');
+                return false;
+            }
+        }
+
+        function detachCloudListener() {
+            if (typeof cloudUnsubscribe === 'function') {
+                cloudUnsubscribe();
+                cloudUnsubscribe = null;
+            }
+        }
+
+        async function attachCloudListenerForAccount(email) {
+            detachCloudListener();
+            if (!email) return;
+            if (!cloudDb && !initCloudSync()) return;
+
+            setSyncBadge('connecting', 'Sinkronisasi...');
+            const docRef = cloudDb.collection('careen_swim_accounts').doc(getAccountDocId(email));
+
+            // 1. Cek data awal di Cloud
+            try {
+                const snap = await docRef.get();
+                if (snap.exists && snap.data() && snap.data().payload) {
+                    const remoteData = JSON.parse(snap.data().payload);
+                    if (remoteData && remoteData.students && remoteData.sessions) {
+                        isApplyingRemoteUpdate = true;
+                        db = remoteData;
+                        ensureDBDefaults();
+                        syncIndicators();
+                        localStorage.setItem(getStorageKey(), JSON.stringify(db));
+                        isApplyingRemoteUpdate = false;
+                        applyBrandIdentity();
+                        if (activeTab) switchTab(activeTab);
+                    }
+                } else {
+                    // Akun baru di cloud: unggah data lokal akun ini ke ruang cloud miliknya
+                    await pushDBToCloud();
+                }
+                setSyncBadge('synced', 'Cloud Aktif');
+            } catch (err) {
+                console.error('Cloud initial sync error:', err);
+                setSyncBadge('error', 'Cloud Error');
+            }
+
+            // 2. Dengarkan perubahan real-time dari perangkat lain (HP <-> Laptop)
+            cloudUnsubscribe = docRef.onSnapshot((snap) => {
+                if (!snap.exists || snap.metadata.hasPendingWrites) return;
+                try {
+                    const raw = snap.data()?.payload;
+                    if (!raw) return;
+                    const remoteData = JSON.parse(raw);
+                    if (remoteData && remoteData.students && remoteData.sessions) {
+                        const localStr = JSON.stringify(db);
+                        if (localStr !== JSON.stringify(remoteData)) {
+                            isApplyingRemoteUpdate = true;
+                            db = remoteData;
+                            ensureDBDefaults();
+                            syncIndicators();
+                            localStorage.setItem(getStorageKey(), JSON.stringify(db));
+                            isApplyingRemoteUpdate = false;
+                            applyBrandIdentity();
+                            switchTab(activeTab);
+                            showToast('Data diperbarui otomatis dari perangkat lain!', 'info');
+                        }
+                        setSyncBadge('synced', 'Cloud Aktif');
+                    }
+                } catch (e) {
+                    console.error('Snapshot parse error:', e);
+                }
+            }, () => {
+                setSyncBadge('error', 'Cloud Error');
+            });
+        }
+
+        async function pushDBToCloud() {
+            if (!cloudDb || !currentUserEmail || isApplyingRemoteUpdate) return;
+            try {
+                setSyncBadge('connecting', 'Menyimpan...');
+                const docRef = cloudDb.collection('careen_swim_accounts').doc(getAccountDocId(currentUserEmail));
+                await docRef.set({
+                    email: currentUserEmail.toLowerCase(),
+                    updatedAt: new Date().toISOString(),
+                    payload: JSON.stringify(db)
+                });
+                setSyncBadge('synced', 'Cloud Aktif');
+            } catch (e) {
+                console.error('Cloud save error:', e);
+                setSyncBadge('error', 'Gagal Sync');
+            }
+        }
+
+        function saveCloudConfigFromSettings() {
+            const raw = document.getElementById('set-firebase-config')?.value.trim();
+            if (!raw) {
+                showToast('Masukkan konfigurasi Firebase JSON terlebih dahulu.', 'error');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast('Konfigurasi tidak lengkap (wajib ada apiKey & projectId).', 'error');
+                    return;
+                }
+                localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(parsed));
+                if (initCloudSync()) {
+                    attachCloudListenerForAccount(currentUserEmail);
+                    showToast('Cloud Sync berhasil dihubungkan! Data akun ini sekarang tersinkronisasi antar perangkat.');
+                }
+            } catch (e) {
+                showToast('Format JSON tidak valid. Pastikan memakai tanda kutip ganda (").', 'error');
+            }
+        }
+
+        function disconnectCloudConfig() {
+            detachCloudListener();
+            localStorage.removeItem(CLOUD_CONFIG_KEY);
+            cloudDb = null;
+            setSyncBadge('local', 'Lokal');
+            renderSettingsPage(document.getElementById('main-content'));
+            lucide.createIcons();
+            showToast('Cloud Sync diputuskan. Kembali ke penyimpanan lokal browser.', 'info');
+        }
 
         const DEFAULT_INDICATOR_CATEGORIES = [
             {
@@ -550,6 +755,14 @@
             return currentUserEmail ? (STORAGE_PREFIX + currentUserEmail.toLowerCase()) : (STORAGE_PREFIX + 'default');
         }
 
+        function ensureDBDefaults() {
+            if (!db.settings) db.settings = JSON.parse(JSON.stringify(DEFAULT_DB.settings));
+            if (!db.settings.brandName) db.settings.brandName = 'Careen Swim';
+            if (!db.settings.brandTagline) db.settings.brandTagline = 'Portal Khusus Pelatih';
+            if (typeof db.settings.logoDataUrl === 'undefined') db.settings.logoDataUrl = '';
+            if (!db.criteriaCategories) db.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
+        }
+
         function loadDB() {
             try {
                 const raw = localStorage.getItem(getStorageKey());
@@ -570,6 +783,7 @@
 
         function saveDB() {
             try { localStorage.setItem(getStorageKey(), JSON.stringify(db)); } catch (e) {}
+            pushDBToCloud();
         }
 
         let db = loadDB();
@@ -685,12 +899,13 @@
             db = loadDB();
             if (name && name.trim()) db.settings.coachName = name.trim();
             syncIndicators();
-            saveDB();
+            localStorage.setItem(getStorageKey(), JSON.stringify(db));
             reportStudentId = db.students[0]?.id || '';
             hideAuthOverlay();
             applyBrandIdentity();
             switchTab('dashboard');
             showToast(`Masuk sebagai ${currentUserEmail}`);
+            attachCloudListenerForAccount(currentUserEmail);
             checkPinLock();
         }
 
@@ -721,6 +936,7 @@
 
         function logoutAccount() {
             closeModal();
+            detachCloudListener();
             currentUserEmail = '';
             try { localStorage.removeItem(ACTIVE_ACCOUNT_KEY); } catch (e) {}
             applyBrandIdentity();
@@ -728,6 +944,7 @@
         }
 
         function openAccountModal() {
+            const syncLabel = cloudSyncState === 'synced' ? 'Terhubung ke Cloud (Real-Time HP ↔ Laptop)' : 'Penyimpanan Lokal Browser';
             openModal(`
                 <div class="p-6 space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -738,12 +955,16 @@
                         <p class="text-xs font-bold text-slate-500 uppercase">Email / Akun Gmail</p>
                         <p class="font-extrabold text-ocean-800 break-all">${currentUserEmail || 'Belum masuk'}</p>
                         <p class="text-xs text-slate-500 pt-1">Nama Pelatih: <b class="text-slate-800">${db.settings.coachName || 'Coach Careen Swim'}</b></p>
+                        <p class="text-xs text-slate-500 pt-1">Status Sync: <b class="${cloudSyncState === 'synced' ? 'text-emerald-600' : 'text-amber-600'}">${syncLabel}</b></p>
                     </div>
-                    <div class="flex items-center justify-end gap-2 pt-2">
-                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Tutup</button>
-                        <button type="button" onclick="logoutAccount()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5">
-                            <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Ganti Akun / Keluar
-                        </button>
+                    <div class="flex items-center justify-between gap-2 pt-2">
+                        <button type="button" onclick="closeModal(); switchTab('settings');" class="px-3.5 py-2 rounded-xl bg-ocean-50 text-ocean-700 text-xs font-bold">Atur Cloud Sync</button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Tutup</button>
+                            <button type="button" onclick="logoutAccount()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5">
+                                <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Ganti Akun
+                            </button>
+                        </div>
                     </div>
                 </div>
             `);
@@ -1771,11 +1992,33 @@
             }, 60);
         }
 
-        // ==================== 7. PENGATURAN & BACKUP ====================
+        // ==================== 7. PENGATURAN, CLOUD SYNC & BACKUP ====================
         function renderSettingsPage(el) {
+            const savedCfg = getSavedFirebaseConfig();
             el.innerHTML = `
                 <div class="max-w-4xl mx-auto space-y-6">
-                    <h2 class="text-xl font-extrabold text-slate-900">Pengaturan Brand, Logo, PIN & Backup</h2>
+                    <h2 class="text-xl font-extrabold text-slate-900">Pengaturan Brand, Cloud Sync, PIN & Backup</h2>
+
+                    <!-- Pengaturan Cloud Sync Firebase -->
+                    <div class="bg-white p-5 rounded-2xl border-2 ${cloudSyncState === 'synced' ? 'border-emerald-300' : 'border-ocean-200'} shadow-sm space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="cloud" class="w-4 h-4 text-ocean-600"></i> Sinkronisasi Cloud Antar HP & Laptop (Per Akun)
+                                </h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Terhubung ke <b>Firebase Firestore (careenswim)</b> — Akun A di HP otomatis sama dengan Akun A di Laptop, sementara Akun B tetap terpisah total.</p>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${cloudSyncState === 'synced' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                ${cloudSyncState === 'synced' ? '● Cloud Aktif' : '● Mode Lokal'}
+                            </span>
+                        </div>
+                        <textarea id="set-firebase-config" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono outline-none focus:border-ocean-500">${savedCfg ? JSON.stringify(savedCfg, null, 2) : ''}</textarea>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="saveCloudConfigFromSettings()" class="px-4 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow">Simpan & Hubungkan Cloud</button>
+                            ${savedCfg ? `<button onclick="disconnectCloudConfig()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Putuskan Cloud</button>` : ''}
+                        </div>
+                    </div>
+
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                             <div class="w-20 h-20 rounded-2xl bg-[#d1f2f6] border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">${getLogoHTML()}</div>
@@ -1859,6 +2102,7 @@
                     const parsed = JSON.parse(e.target.result);
                     if (parsed.students && parsed.sessions) {
                         db = parsed;
+                        ensureDBDefaults();
                         syncIndicators();
                         saveDB();
                         applyBrandIdentity();
@@ -1872,6 +2116,7 @@
 
         // ==================== INIT ====================
         window.onload = function() {
+            initCloudSync();
             applyBrandIdentity();
             updateLiveClockUI();
             setInterval(updateLiveClockUI, 1000);
@@ -1879,6 +2124,7 @@
                 showAuthOverlay();
             } else {
                 switchTab('dashboard');
+                attachCloudListenerForAccount(currentUserEmail);
                 checkPinLock();
             }
         };
