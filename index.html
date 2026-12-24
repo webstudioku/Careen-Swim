@@ -205,6 +205,11 @@
                     <label class="block text-xs font-bold text-slate-600 mb-1">Nama Pelatih</label>
                     <input id="auth-name" type="text" placeholder="Contoh: Coach Careen Swim" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500 bg-slate-50">
                 </div>
+                <div id="auth-code-wrapper" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+                    <label class="block text-xs font-bold text-amber-800">Kode Verifikasi Akun Baru</label>
+                    <input id="auth-access-code" type="text" placeholder="Masukkan kode dari pemilik website" class="w-full px-3.5 py-2 rounded-lg border border-amber-300 text-sm bg-white outline-none focus:border-ocean-500 font-mono tracking-widest">
+                    <p class="text-[11px] text-amber-700 leading-snug">Email ini belum terdaftar. Minta <b>Kode Akses</b> dari pemilik website (default: <code>CSWIM-2026</code>).</p>
+                </div>
                 <p id="auth-error" class="text-xs text-rose-600 font-semibold min-h-[16px]"></p>
                 <button type="submit" class="w-full py-3 rounded-2xl bg-ocean-600 hover:bg-ocean-700 text-white font-bold text-sm shadow-lg transition">
                     Masuk ke Portal Pelatih
@@ -549,12 +554,14 @@
             }
         ];
 
-        const SCORE_INFO = {
+        const DEFAULT_SCORE_INFO = {
             1: { label: 'Perlu Bimbingan', desc: 'belum konsisten, butuh bantuan penuh', stars: '⭐', cls: 'bg-rose-100 text-rose-700 border-rose-200' },
             2: { label: 'Berkembang', desc: 'sudah mencoba gerakan, teknik masih perlu koreksi', stars: '⭐⭐', cls: 'bg-amber-100 text-amber-700 border-amber-200' },
             3: { label: 'Baik', desc: 'gerakan sudah benar & konsisten dengan sedikit arahan', stars: '⭐⭐⭐', cls: 'bg-cyan-100 text-cyan-700 border-cyan-200' },
             4: { label: 'Mahir', desc: 'gerakan otomatis, rapi, efisien & mandiri', stars: '⭐⭐⭐⭐', cls: 'bg-emerald-100 text-emerald-700 border-emerald-200' }
         };
+        let SCORE_INFO = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
+        const SWIM_STYLES = ['Gaya Bebas', 'Gaya Dada', 'Gaya Punggung', 'Gaya Kupu-kupu'];
 
         const SCHEDULES = [
             { day: 'Rabu', time: '16:00 - 17:30 WIB', cohort: 'Rabu–Jumat', pool: 'Kolam Utama Careen' },
@@ -570,7 +577,10 @@
                 coachName: 'Coach Careen Swim',
                 brandName: 'Careen Swim',
                 brandTagline: 'Portal Khusus Pelatih',
-                logoDataUrl: ''
+                logoDataUrl: '',
+                ownerEmail: '',
+                inviteCode: 'CSWIM-2026',
+                approvedEmails: []
             },
             students: [
                 {
@@ -760,7 +770,11 @@
             if (!db.settings.brandName) db.settings.brandName = 'Careen Swim';
             if (!db.settings.brandTagline) db.settings.brandTagline = 'Portal Khusus Pelatih';
             if (typeof db.settings.logoDataUrl === 'undefined') db.settings.logoDataUrl = '';
+            if (typeof db.settings.ownerEmail === 'undefined') db.settings.ownerEmail = '';
+            if (!db.settings.inviteCode) db.settings.inviteCode = 'CSWIM-2026';
+            if (!Array.isArray(db.settings.approvedEmails)) db.settings.approvedEmails = [];
             if (!db.criteriaCategories) db.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
+            if (!db.rubric) db.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
         }
 
         function loadDB() {
@@ -772,12 +786,16 @@
                     if (!parsed.settings.brandName) parsed.settings.brandName = 'Careen Swim';
                     if (!parsed.settings.brandTagline) parsed.settings.brandTagline = 'Portal Khusus Pelatih';
                     if (typeof parsed.settings.logoDataUrl === 'undefined') parsed.settings.logoDataUrl = '';
+                    if (typeof parsed.settings.inviteCode === 'undefined') parsed.settings.inviteCode = 'CSWIM-2026';
+                    if (!Array.isArray(parsed.settings.approvedEmails)) parsed.settings.approvedEmails = [];
                     if (!parsed.criteriaCategories) parsed.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
+                    if (!parsed.rubric) parsed.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
                     return parsed;
                 }
             } catch (e) { console.error(e); }
             const fresh = JSON.parse(JSON.stringify(DEFAULT_DB));
             fresh.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
+            fresh.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
             return fresh;
         }
 
@@ -794,12 +812,15 @@
             if (!db.criteriaCategories || !Array.isArray(db.criteriaCategories) || db.criteriaCategories.length === 0) {
                 db.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
             }
+            if (!db.rubric) db.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
             INDICATOR_CATEGORIES = db.criteriaCategories;
+            SCORE_INFO = db.rubric;
             ALL_INDICATORS = INDICATOR_CATEGORIES.flatMap(c => c.items.map(item => ({ ...item, catId: c.id, catTitle: c.short })));
         }
         syncIndicators();
 
         let activeTab = 'dashboard';
+        let settingsSubTab = 'website';
         let filterCohort = 'Semua';
         let searchQuery = '';
         let historyStudentId = 'all';
@@ -869,10 +890,9 @@
             const aLabel = document.getElementById('header-account-label');
             if (hName) hName.textContent = bName;
             if (hTag) hTag.textContent = bTag;
-            if (pTitle) pTitle.textContent = `${bName} Terkunci`;
+            if (pTitle) pTitle.textContent = bName + ' Terkunci';
             if (aTitle) aTitle.textContent = bName;
             if (aLabel) aLabel.textContent = currentUserEmail ? currentUserEmail.split('@')[0] : 'Akun';
-            document.title = `${bName} — ${bTag}`;
             updateAppIconsAndManifest();
         }
 
@@ -882,42 +902,96 @@
             ov.classList.remove('hidden');
             ov.classList.add('flex');
             const emailEl = document.getElementById('auth-email');
-            if (emailEl && currentUserEmail) emailEl.value = currentUserEmail;
-            applyBrandIdentity();
-        }
-
-        function hideAuthOverlay() {
-            const ov = document.getElementById('auth-overlay');
-            if (!ov) return;
-            ov.classList.add('hidden');
-            ov.classList.remove('flex');
+            const nameEl = document.getElementById('auth-name');
+            const errEl = document.getElementById('auth-error');
+            const codeWrap = document.getElementById('auth-code-wrapper');
+            if (errEl) errEl.textContent = '';
+            if (codeWrap) codeWrap.classList.add('hidden');
+            if (emailEl) setTimeout(() => emailEl.focus(), 100);
+            if (nameEl && db?.settings?.coachName) nameEl.value = db.settings.coachName;
         }
 
         function completeLogin(email, name) {
-            currentUserEmail = email.trim().toLowerCase();
+            currentUserEmail = email.toLowerCase().trim();
             try { localStorage.setItem(ACTIVE_ACCOUNT_KEY, currentUserEmail); } catch (e) {}
             db = loadDB();
-            if (name && name.trim()) db.settings.coachName = name.trim();
+            ensureDBDefaults();
+            if (name && name.trim()) {
+                db.settings.coachName = name.trim();
+            }
             syncIndicators();
-            localStorage.setItem(getStorageKey(), JSON.stringify(db));
+            saveDB();
+
+            const ov = document.getElementById('auth-overlay');
+            if (ov) {
+                ov.classList.add('hidden');
+                ov.classList.remove('flex');
+            }
             reportStudentId = db.students[0]?.id || '';
-            hideAuthOverlay();
             applyBrandIdentity();
             switchTab('dashboard');
-            showToast(`Masuk sebagai ${currentUserEmail}`);
             attachCloudListenerForAccount(currentUserEmail);
             checkPinLock();
+            showToast(`Selamat datang, ${db.settings.coachName || currentUserEmail}!`);
+        }
+
+        function getGlobalAccessConfig() {
+            try {
+                const raw = localStorage.getItem('careen_swim_owner_access');
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return {
+                ownerEmail: db?.settings?.ownerEmail || '',
+                inviteCode: db?.settings?.inviteCode || 'CSWIM-2026',
+                approvedEmails: Array.isArray(db?.settings?.approvedEmails) ? db.settings.approvedEmails : []
+            };
+        }
+
+        function saveGlobalAccessConfig(cfg) {
+            try { localStorage.setItem('careen_swim_owner_access', JSON.stringify(cfg)); } catch (e) {}
         }
 
         function handleAccountLogin(e) {
             e.preventDefault();
-            const email = document.getElementById('auth-email').value.trim();
+            const email = document.getElementById('auth-email').value.trim().toLowerCase();
             const name = document.getElementById('auth-name').value.trim();
+            const codeWrap = document.getElementById('auth-code-wrapper');
+            const codeInput = document.getElementById('auth-access-code');
             const err = document.getElementById('auth-error');
             if (!email || !email.includes('@')) {
                 err.textContent = 'Masukkan alamat email / Gmail yang valid.';
                 return;
             }
+
+            const access = getGlobalAccessConfig();
+            const hasLocalData = !!localStorage.getItem(STORAGE_PREFIX + email);
+            const isApproved = !access.ownerEmail ||
+                email === access.ownerEmail.toLowerCase() ||
+                (access.approvedEmails || []).map(x => x.toLowerCase()).includes(email) ||
+                hasLocalData;
+
+            if (!isApproved) {
+                codeWrap?.classList.remove('hidden');
+                const entered = (codeInput?.value || '').trim().toUpperCase();
+                if (!entered) {
+                    err.textContent = 'Akun baru wajib memasukkan Kode Verifikasi dari pemilik website.';
+                    codeInput?.focus();
+                    return;
+                }
+                if (entered !== (access.inviteCode || 'CSWIM-2026').toUpperCase()) {
+                    err.textContent = 'Kode Verifikasi salah! Minta kode terbaru kepada pemilik website.';
+                    return;
+                }
+                if (!access.approvedEmails.includes(email)) access.approvedEmails.push(email);
+                saveGlobalAccessConfig(access);
+            }
+
+            if (!access.ownerEmail) {
+                access.ownerEmail = email;
+                if (!access.approvedEmails.includes(email)) access.approvedEmails.push(email);
+                saveGlobalAccessConfig(access);
+            }
+
             err.textContent = '';
             completeLogin(email, name);
         }
@@ -1060,9 +1134,10 @@
             return `Assalamu'alaikum / Halo *${student.parentName}* 👋\n\n` +
                 `Berikut laporan perkembangan latihan renang ananda *${student.name}* di *${db.settings.brandName || 'Careen Swim'}*:\n\n` +
                 `🏷️ Kelas: *${student.classType || 'Reguler'}* (${student.cohort}${student.classTime ? ' • ' + student.classTime : ''})\n` +
+                `🏊 Gaya Latihan: *${session.swimStyle || 'Gaya Bebas'}*\n` +
                 `📅 Tanggal: ${session.date}\n` +
                 `🔢 Pertemuan ke-${session.meetingNum}\n` +
-                `🏊 Jarak Tempuh: *${session.distance} meter*\n` +
+                `📏 Jarak Tempuh: *${session.distance} meter*\n` +
                 `📊 Rata-rata Skor: *${avg} / 4.00*\n\n` +
                 `${catBlocks}\n\n` +
                 `📝 *Catatan Evaluasi Pelatih:*\n${session.note || '-'}\n\n` +
@@ -1138,29 +1213,55 @@
             if (!student) return;
             const last4 = getReportSessions(student.id, reportMonth);
             const mLabel = getMonthLabel(reportMonth);
-            const waMsg = buildMonthlyWAMessage(student, last4) + '\n\n_(File PDF laporan sudah diunduh & siap dilampirkan di bawah ini)_';
+            const waMsg = buildMonthlyWAMessage(student, last4);
             const el = document.getElementById('printable-report');
             if (!el) return sendWA(student.waNumber, waMsg);
             const brandSlug = (db.settings.brandName || 'CareenSwim').replace(/[^a-zA-Z0-9]/g, '');
             const filename = `Laporan_${brandSlug}_${(student.name || 'Siswa').replace(/[^a-zA-Z0-9]/g, '_')}_${(mLabel || 'Bulanan').replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
-            showToast('Mengunduh PDF & membuka WhatsApp Ortu...', 'info');
+            showToast('Menyiapkan file PDF untuk dikirim ke Ortu...', 'info');
             el.classList.remove('mx-auto');
             el.classList.add('pdf-export-mode');
             const origX = window.scrollX, origY = window.scrollY;
             window.scrollTo(0, 0);
             setTimeout(() => {
-                html2pdf().set({
+                const worker = html2pdf().set({
                     margin: [25.4, 25.4, 25.4, 25.4],
                     filename,
                     image: { type: 'jpeg', quality: 0.98 },
                     html2canvas: { scale: 2, useCORS: true, scrollY: 0, scrollX: 0, x: 0, y: 0, width: 602, windowWidth: 602, backgroundColor: '#ffffff' },
                     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
                     pagebreak: { mode: ['css', 'legacy'] }
-                }).from(el).save().then(() => {
+                }).from(el);
+
+                worker.outputPdf('blob').then(async (pdfBlob) => {
                     el.classList.remove('pdf-export-mode');
                     el.classList.add('mx-auto');
                     window.scrollTo(origX, origY);
-                    sendWA(student.waNumber, waMsg);
+
+                    const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+                    if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                        try {
+                            await navigator.share({
+                                title: `Laporan ${student.name}`,
+                                text: waMsg,
+                                files: [pdfFile]
+                            });
+                            showToast('PDF berhasil dibagikan langsung!');
+                            return;
+                        } catch (shareErr) {
+                            // Jika dibatalkan/tidak didukung, lanjut unduh + buka WA
+                        }
+                    }
+
+                    // Fallback otomatis untuk laptop/desktop: simpan PDF & buka chat WA orang tua
+                    const url = URL.createObjectURL(pdfBlob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 4000);
+                    showToast('PDF diunduh & WhatsApp dibuka (tinggal tekan Kirim).', 'success');
+                    sendWA(student.waNumber, waMsg + '\n\n_(File PDF terlampir)_');
                 }).catch(() => {
                     el.classList.remove('pdf-export-mode');
                     el.classList.add('mx-auto');
@@ -1523,11 +1624,17 @@
                             <label class="block text-xs font-bold text-slate-600 mb-1">Tanggal Latihan</label>
                             <div class="flex items-center gap-1.5">
                                 <input id="as-date" type="date" required value="${existing ? existing.date : getTodayISODate()}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-                                <button type="button" onclick="setInputDateToday('as-date')" class="px-2.5 py-2 rounded-xl bg-ocean-50 hover:bg-ocean-100 text-ocean-700 border border-ocean-200 text-[11px] font-bold shrink-0">Hari Ini</button>
+                                <button type="button" onclick="setInputDateToday('as-date')" class="px-2.5 py-2 rounded-xl bg-ocean-50 text-ocean-700 border border-ocean-200 text-[11px] font-bold shrink-0">Hari Ini</button>
                             </div>
                         </div>
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Gaya Renang</label>
+                            <select id="as-style" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white font-semibold text-ocean-800">
+                                ${SWIM_STYLES.map(st => `<option value="${st}" ${(existing && existing.swimStyle === st) ? 'selected' : ''}>${st}</option>`).join('')}
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-600 mb-1">Pertemuan ke- (1–4)</label>
                             <input id="as-meet" type="number" min="1" max="99" value="${existing ? existing.meetingNum : 1}" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold">
@@ -1550,10 +1657,10 @@
                                                 <p class="text-[11px] text-slate-500">${ind.desc || ''}</p>
                                             </div>
                                             <select id="sc-${ind.id}" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-slate-50 text-ocean-900 shrink-0">
-                                                <option value="1" ${curVal == 1 ? 'selected' : ''}>1 — Perlu Bimbingan</option>
-                                                <option value="2" ${curVal == 2 ? 'selected' : ''}>2 — Berkembang</option>
-                                                <option value="3" ${curVal == 3 ? 'selected' : ''}>3 — Baik</option>
-                                                <option value="4" ${curVal == 4 ? 'selected' : ''}>4 — Mahir</option>
+                                                <option value="1" ${curVal == 1 ? 'selected' : ''}>1 — ${SCORE_INFO[1].label}</option>
+                                                <option value="2" ${curVal == 2 ? 'selected' : ''}>2 — ${SCORE_INFO[2].label}</option>
+                                                <option value="3" ${curVal == 3 ? 'selected' : ''}>3 — ${SCORE_INFO[3].label}</option>
+                                                <option value="4" ${curVal == 4 ? 'selected' : ''}>4 — ${SCORE_INFO[4].label}</option>
                                             </select>
                                         </div>
                                     `;
@@ -1595,6 +1702,7 @@
             });
             const data = {
                 studentId,
+                swimStyle: document.getElementById('as-style')?.value || 'Gaya Bebas',
                 date: document.getElementById('as-date').value,
                 meetingNum: parseInt(document.getElementById('as-meet').value, 10) || 1,
                 distance: parseInt(document.getElementById('as-dist').value, 10) || 0,
@@ -1995,9 +2103,33 @@
         // ==================== 7. PENGATURAN, CLOUD SYNC & BACKUP ====================
         function renderSettingsPage(el) {
             const savedCfg = getSavedFirebaseConfig();
+            const access = getGlobalAccessConfig();
             el.innerHTML = `
-                <div class="max-w-4xl mx-auto space-y-6">
-                    <h2 class="text-xl font-extrabold text-slate-900">Pengaturan Brand, Cloud Sync, PIN & Backup</h2>
+                <div class="max-w-4xl mx-auto space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h2 class="text-xl font-extrabold text-slate-900">Pengaturan Sistem & Laporan</h2>
+                        <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
+                            <button onclick="settingsSubTab='website'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="px-4 py-1.5 rounded-lg text-xs font-bold transition ${settingsSubTab === 'website' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Website & Akses</button>
+                            <button onclick="settingsSubTab='report'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="px-4 py-1.5 rounded-lg text-xs font-bold transition ${settingsSubTab === 'report' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Laporan & Indikator</button>
+                        </div>
+                    </div>
+
+                    ${settingsSubTab === 'website' ? `
+                    <!-- Kode Akses Akun Baru -->
+                    <div class="bg-white p-5 rounded-2xl border border-amber-200 shadow-sm space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i> Verifikasi Kode Akses Akun Baru (Pemilik Website)
+                                </h3>
+                                <p class="text-[11px] text-slate-500 mt-0.5">Akun Gmail baru wajib memasukkan kode ini sebelum bisa login. Pemilik: <b>${access.ownerEmail || currentUserEmail || '-'}</b></p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <input id="set-invite-code" type="text" value="${access.inviteCode || 'CSWIM-2026'}" placeholder="Kode Undangan" class="sm:col-span-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold tracking-widest uppercase">
+                            <button onclick="saveOwnerAccessCode()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow">Simpan Kode Akses</button>
+                        </div>
+                    </div>
 
                     <!-- Pengaturan Cloud Sync Firebase -->
                     <div class="bg-white p-5 rounded-2xl border-2 ${cloudSyncState === 'synced' ? 'border-emerald-300' : 'border-ocean-200'} shadow-sm space-y-3">
@@ -2012,7 +2144,7 @@
                                 ${cloudSyncState === 'synced' ? '● Cloud Aktif' : '● Mode Lokal'}
                             </span>
                         </div>
-                        <textarea id="set-firebase-config" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono outline-none focus:border-ocean-500">${savedCfg ? JSON.stringify(savedCfg, null, 2) : ''}</textarea>
+                        <textarea id="set-firebase-config" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-mono outline-none focus:border-ocean-500">${savedCfg ? JSON.stringify(savedCfg, null, 2) : ''}</textarea>
                         <div class="flex flex-wrap items-center gap-2">
                             <button onclick="saveCloudConfigFromSettings()" class="px-4 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow">Simpan & Hubungkan Cloud</button>
                             ${savedCfg ? `<button onclick="disconnectCloudConfig()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Putuskan Cloud</button>` : ''}
@@ -2041,7 +2173,7 @@
                                 <input id="set-pin-enabled-page" type="checkbox" ${db.settings.pinEnabled ? 'checked' : ''} class="w-4 h-4 accent-ocean-600"> Aktifkan Kunci PIN
                             </label>
                         </div>
-                        <button onclick="saveSettingsFromPage()" class="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow">Simpan Pengaturan</button>
+                        <button onclick="saveSettingsFromPage()" class="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow">Simpan Pengaturan Website</button>
                     </div>
 
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
@@ -2054,8 +2186,124 @@
                             </label>
                         </div>
                     </div>
+                    ` : `
+                    <!-- Pengaturan Rubrik Penilaian (1-4) -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Rubrik Penilaian (Skala 1–4)</h3>
+                                <p class="text-[11px] text-slate-500">Sesuaikan label dan keterangan nilai yang tampil di form evaluasi & laporan PDF.</p>
+                            </div>
+                            <button onclick="saveRubricSettings()" class="px-4 py-2 rounded-xl bg-ocean-600 text-white text-xs font-bold shadow">Simpan Rubrik</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            ${[1,2,3,4].map(n => `
+                                <div class="p-3 rounded-xl border ${SCORE_INFO[n].cls} space-y-1.5">
+                                    <label class="text-[11px] font-extrabold">Skor ${n} ${SCORE_INFO[n].stars}</label>
+                                    <input id="rub-label-${n}" type="text" value="${SCORE_INFO[n].label}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800">
+                                    <input id="rub-desc-${n}" type="text" value="${SCORE_INFO[n].desc}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700">
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Pengaturan Indikator Gerakan -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-900">Daftar Indikator Gerakan Penilaian</h3>
+                                <p class="text-[11px] text-slate-500">Tambah atau hapus indikator yang dinilai di setiap pertemuan.</p>
+                            </div>
+                            <button onclick="resetIndicatorsDefault()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Reset Default</button>
+                        </div>
+                        <div class="space-y-3">
+                            ${INDICATOR_CATEGORIES.map((cat, cIdx) => `
+                                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="text-xs font-extrabold text-ocean-800">${cat.title}</p>
+                                    </div>
+                                    <div class="space-y-1.5">
+                                        ${cat.items.map((item, iIdx) => `
+                                            <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200/70 text-xs">
+                                                <div>
+                                                    <p class="font-bold text-slate-800">${item.label}</p>
+                                                    <p class="text-[11px] text-slate-500">${item.desc || ''}</p>
+                                                </div>
+                                                <button onclick="deleteIndicatorItem(${cIdx}, ${iIdx})" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold text-[11px] shrink-0">Hapus</button>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                                        <input id="new-ind-label-${cIdx}" type="text" placeholder="Nama indikator baru..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+                                        <input id="new-ind-desc-${cIdx}" type="text" placeholder="Deskripsi singkat..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+                                        <button onclick="addIndicatorItem(${cIdx})" class="px-3 py-1.5 rounded-lg bg-ocean-600 text-white text-xs font-bold shrink-0">+ Tambah</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    `}
                 </div>
             `;
+        }
+
+        function saveOwnerAccessCode() {
+            const newCode = (document.getElementById('set-invite-code')?.value || '').trim().toUpperCase();
+            if (!newCode) return showToast('Kode akses tidak boleh kosong.', 'error');
+            const access = getGlobalAccessConfig();
+            access.inviteCode = newCode;
+            if (!access.ownerEmail && currentUserEmail) access.ownerEmail = currentUserEmail;
+            saveGlobalAccessConfig(access);
+            db.settings.inviteCode = newCode;
+            db.settings.ownerEmail = access.ownerEmail;
+            saveDB();
+            showToast(`Kode akses akun baru diperbarui: ${newCode}`);
+        }
+
+        function saveRubricSettings() {
+            if (!db.rubric) db.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
+            [1,2,3,4].forEach(n => {
+                const lbl = document.getElementById(`rub-label-${n}`)?.value.trim();
+                const dsc = document.getElementById(`rub-desc-${n}`)?.value.trim();
+                if (lbl) db.rubric[n].label = lbl;
+                if (typeof dsc === 'string') db.rubric[n].desc = dsc;
+            });
+            syncIndicators();
+            saveDB();
+            showToast('Rubrik penilaian berhasil disimpan!');
+        }
+
+        function addIndicatorItem(catIdx) {
+            const labelEl = document.getElementById(`new-ind-label-${catIdx}`);
+            const descEl = document.getElementById(`new-ind-desc-${catIdx}`);
+            const label = labelEl?.value.trim();
+            if (!label) return showToast('Isi nama indikator terlebih dahulu.', 'error');
+            const newId = 'ind_' + Date.now();
+            db.criteriaCategories[catIdx].items.push({ id: newId, label, desc: descEl?.value.trim() || '' });
+            syncIndicators();
+            saveDB();
+            renderSettingsPage(document.getElementById('main-content'));
+            lucide.createIcons();
+            showToast('Indikator baru ditambahkan!');
+        }
+
+        function deleteIndicatorItem(catIdx, itemIdx) {
+            db.criteriaCategories[catIdx].items.splice(itemIdx, 1);
+            syncIndicators();
+            saveDB();
+            renderSettingsPage(document.getElementById('main-content'));
+            lucide.createIcons();
+            showToast('Indikator dihapus.', 'info');
+        }
+
+        function resetIndicatorsDefault() {
+            db.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
+            db.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
+            syncIndicators();
+            saveDB();
+            renderSettingsPage(document.getElementById('main-content'));
+            lucide.createIcons();
+            showToast('Indikator & rubrik dikembalikan ke default.', 'info');
         }
 
         function saveSettingsFromPage() {
