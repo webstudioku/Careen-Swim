@@ -561,12 +561,13 @@
         let SCORE_INFO = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
         const SWIM_STYLES = ['Gaya Bebas', 'Gaya Dada', 'Gaya Punggung', 'Gaya Kupu-kupu'];
 
-        const SCHEDULES = [
+        const DEFAULT_SCHEDULES = [
             { day: 'Rabu', time: '16:00 - 17:30 WIB', cohort: 'Rabu–Jumat', pool: 'Kolam Utama Careen' },
             { day: 'Jumat', time: '15:30 - 17:00 WIB', cohort: 'Rabu–Jumat', pool: 'Kolam Utama Careen' },
             { day: 'Sabtu', time: '08:00 - 09:30 WIB', cohort: 'Sabtu–Minggu', pool: 'Kolam Anak & Dangkal' },
             { day: 'Minggu', time: '08:30 - 10:00 WIB', cohort: 'Sabtu–Minggu', pool: 'Kolam Anak & Dangkal' }
         ];
+        let SCHEDULES = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
 
         const DEFAULT_DB = {
             settings: {
@@ -773,6 +774,7 @@
             if (!Array.isArray(db.settings.approvedEmails)) db.settings.approvedEmails = [];
             if (!db.criteriaCategories) db.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
             if (!db.rubric) db.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
+            if (!Array.isArray(db.schedules) || db.schedules.length === 0) db.schedules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
         }
 
         function loadDB() {
@@ -788,12 +790,14 @@
                     if (!Array.isArray(parsed.settings.approvedEmails)) parsed.settings.approvedEmails = [];
                     if (!parsed.criteriaCategories) parsed.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
                     if (!parsed.rubric) parsed.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
+                    if (!Array.isArray(parsed.schedules) || parsed.schedules.length === 0) parsed.schedules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
                     return parsed;
                 }
             } catch (e) { console.error(e); }
             const fresh = JSON.parse(JSON.stringify(DEFAULT_DB));
             fresh.criteriaCategories = JSON.parse(JSON.stringify(DEFAULT_INDICATOR_CATEGORIES));
             fresh.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
+            fresh.schedules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
             return fresh;
         }
 
@@ -813,12 +817,16 @@
             if (!db.rubric) db.rubric = JSON.parse(JSON.stringify(DEFAULT_SCORE_INFO));
             INDICATOR_CATEGORIES = db.criteriaCategories;
             SCORE_INFO = db.rubric;
+            if (!Array.isArray(db.schedules) || db.schedules.length === 0) {
+                db.schedules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
+            }
+            SCHEDULES = db.schedules;
             ALL_INDICATORS = INDICATOR_CATEGORIES.flatMap(c => c.items.map(item => ({ ...item, catId: c.id, catTitle: c.short })));
         }
         syncIndicators();
 
         let activeTab = 'dashboard';
-        let settingsSubTab = 'website';
+        let settingsSubTab = 'schedule';
         let filterCohort = 'Semua';
         let searchQuery = '';
         let historyStudentId = 'all';
@@ -1385,6 +1393,9 @@
 
         // ==================== 2. DATA SISWA ====================
         function renderStudents(el) {
+            const dynamicCohorts = Array.from(new Set(SCHEDULES.map(sch => sch.cohort).filter(Boolean)));
+            const filterOptions = ['Semua', 'Privat', 'Reguler', ...dynamicCohorts];
+
             const filtered = db.students.filter(s => {
                 const matchCohort = filterCohort === 'Semua' || s.cohort === filterCohort || s.classType === filterCohort;
                 const matchSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase()) || s.parentName.toLowerCase().includes(searchQuery.toLowerCase());
@@ -1395,16 +1406,24 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
                     <div>
                         <h2 class="text-xl font-extrabold text-slate-900">Manajemen Data Siswa & Kelas</h2>
-                        <p class="text-xs text-slate-500">Dilengkapi kategori <b>Privat / Reguler</b>, jam latihan, dan nomor WA orang tua otomatis.</p>
+                        <p class="text-xs text-slate-500">Kelola siswa <b>Privat / Reguler</b>, jadwal kelas, dan nomor WA orang tua otomatis.</p>
                     </div>
-                    <button onclick="openStudentModal()" class="px-4 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-sm font-bold shadow flex items-center justify-center gap-2">
-                        <i data-lucide="user-plus" class="w-4 h-4"></i> + Tambah Siswa Baru
-                    </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="settingsSubTab='schedule'; switchTab('settings');" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i data-lucide="calendar-clock" class="w-4 h-4 text-ocean-600"></i> Atur Jadwal
+                        </button>
+                        <button onclick="settingsSubTab='report'; switchTab('settings');" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-ocean-600"></i> Atur Indikator
+                        </button>
+                        <button onclick="openStudentModal()" class="px-4 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs sm:text-sm font-bold shadow flex items-center justify-center gap-2">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> + Tambah Siswa
+                        </button>
+                    </div>
                 </div>
 
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm mb-5 flex flex-col sm:flex-row gap-3 items-center justify-between">
                     <div class="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto">
-                        ${['Semua', 'Privat', 'Reguler', 'Rabu–Jumat', 'Sabtu–Minggu'].map(c => `
+                        ${filterOptions.map(c => `
                             <button onclick="filterCohort='${c}'; renderStudents(document.getElementById('main-content')); lucide.createIcons();" class="px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${filterCohort === c ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${c}</button>
                         `).join('')}
                     </div>
@@ -1460,6 +1479,12 @@
 
         function openStudentModal(editId = null) {
             const st = editId ? db.students.find(s => s.id === editId) : null;
+            const cohortOptions = Array.from(new Set([
+                ...SCHEDULES.map(sch => sch.cohort).filter(Boolean),
+                ...(st && st.cohort ? [st.cohort] : [])
+            ]));
+            if (cohortOptions.length === 0) cohortOptions.push('Rabu–Jumat', 'Sabtu–Minggu');
+
             openModal(`
                 <form onsubmit="saveStudent(event, '${editId || ''}')" class="p-6 space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1484,8 +1509,7 @@
                         <div>
                             <label class="block text-xs font-bold text-slate-600 mb-1">Grup Hari</label>
                             <select id="st-cohort" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:border-ocean-500">
-                                <option value="Rabu–Jumat" ${st && st.cohort === 'Rabu–Jumat' ? 'selected' : ''}>Rabu–Jumat</option>
-                                <option value="Sabtu–Minggu" ${st && st.cohort === 'Sabtu–Minggu' ? 'selected' : ''}>Sabtu–Minggu</option>
+                                ${cohortOptions.map(c => `<option value="${c}" ${st && st.cohort === c ? 'selected' : ''}>${c}</option>`).join('')}
                             </select>
                         </div>
                     </div>
@@ -2068,125 +2092,274 @@
         function renderSettingsPage(el) {
             const savedCfg = getSavedFirebaseConfig();
             el.innerHTML = `
-                <div class="max-w-4xl mx-auto space-y-5">
+                <div class="max-w-4xl mx-auto space-y-6">
+                    <!-- Header & Sub-Tab Navigasi -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <h2 class="text-xl font-extrabold text-slate-900">Pengaturan Sistem & Laporan</h2>
-                        <div class="inline-flex bg-slate-200/70 p-1 rounded-xl w-full sm:w-auto">
-                            <button onclick="settingsSubTab='website'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition ${settingsSubTab === 'website' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Website & Cloud</button>
-                            <button onclick="settingsSubTab='report'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition ${settingsSubTab === 'report' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Laporan & Indikator</button>
+                        <div>
+                            <h2 class="text-xl font-extrabold text-slate-900">Pengaturan</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Utamakan atur jadwal latihan dan indikator penilaian sebelum identitas website.</p>
+                        </div>
+                        <div class="inline-flex bg-slate-200/80 p-1 rounded-xl w-full sm:w-auto overflow-x-auto">
+                            <button onclick="settingsSubTab='schedule'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${settingsSubTab === 'schedule' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                                <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> Jadwal Latihan
+                            </button>
+                            <button onclick="settingsSubTab='report'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${settingsSubTab === 'report' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                                <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> Laporan & Indikator
+                            </button>
+                            <button onclick="settingsSubTab='website'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${settingsSubTab === 'website' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">
+                                <i data-lucide="settings" class="w-3.5 h-3.5"></i> Website & Brand
+                            </button>
                         </div>
                     </div>
 
                     ${settingsSubTab === 'website' ? `
-                    <!-- Pengaturan Cloud Sync Firebase -->
-                    <div class="bg-white p-5 rounded-2xl border-2 ${cloudSyncState === 'synced' ? 'border-emerald-300' : 'border-ocean-200'} shadow-sm space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
+                    <!-- Tab Website & Brand (Diletakkan di urutan terakhir & dibuat lebih ringkas) -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <!-- Identitas Klub & Logo -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
                             <div>
-                                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                                    <i data-lucide="cloud" class="w-4 h-4 text-ocean-600"></i> Sinkronisasi Cloud Antar HP & Laptop (Per Akun)
-                                </h3>
-                                <p class="text-[11px] text-slate-500 mt-0.5">Terhubung ke <b>Firebase Firestore (careenswim)</b> — Akun A di HP otomatis sama dengan Akun A di Laptop, sementara Akun B tetap terpisah total.</p>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${cloudSyncState === 'synced' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                                ${cloudSyncState === 'synced' ? '● Cloud Aktif' : '● Mode Lokal'}
-                            </span>
-                        </div>
-                        <textarea id="set-firebase-config" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-mono outline-none focus:border-ocean-500">${savedCfg ? JSON.stringify(savedCfg, null, 2) : ''}</textarea>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <button onclick="saveCloudConfigFromSettings()" class="px-4 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow">Simpan & Hubungkan Cloud</button>
-                            ${savedCfg ? `<button onclick="disconnectCloudConfig()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold">Putuskan Cloud</button>` : ''}
-                        </div>
-                    </div>
-
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                        <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                            <div class="w-20 h-20 rounded-2xl bg-[#d1f2f6] border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">${getLogoHTML()}</div>
-                            <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
-                                <input id="set-brand-name" type="text" value="${db.settings.brandName || 'Careen Swim'}" placeholder="Nama Klub" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50">
-                                <input id="set-brand-tagline" type="text" value="${db.settings.brandTagline || 'Portal Khusus Pelatih'}" placeholder="Tagline" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50">
-                                <div class="sm:col-span-2 flex flex-wrap gap-2">
-                                    <label class="px-4 py-2 rounded-xl bg-ocean-50 text-ocean-800 border border-ocean-200 text-xs font-bold cursor-pointer">
-                                        Upload Logo Baru
-                                        <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(this)">
-                                    </label>
-                                    <button onclick="db.settings.logoDataUrl=''; saveDB(); applyBrandIdentity(); renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Reset Logo Default</button>
+                                <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center gap-2">
+                                    <i data-lucide="palette" class="w-4 h-4 text-ocean-600"></i>
+                                    <h3 class="text-sm font-extrabold text-slate-900">Identitas Klub & Logo</h3>
+                                </div>
+                                <div class="p-5 space-y-4">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-16 h-16 rounded-2xl bg-[#d1f2f6] border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center shadow-sm">${getLogoHTML()}</div>
+                                        <div class="flex flex-col gap-2">
+                                            <label class="px-3.5 py-1.5 rounded-xl bg-ocean-50 hover:bg-ocean-100 text-ocean-800 border border-ocean-200 text-xs font-bold cursor-pointer transition inline-flex items-center gap-1.5 w-fit">
+                                                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Ganti Logo
+                                                <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(this)">
+                                            </label>
+                                            <button onclick="db.settings.logoDataUrl=''; saveDB(); applyBrandIdentity(); renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition w-fit">Reset Default</button>
+                                        </div>
+                                    </div>
+                                    <div class="space-y-3 pt-2 border-t border-slate-100">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Klub</label>
+                                            <input id="set-brand-name" type="text" value="${db.settings.brandName || 'Careen Swim'}" placeholder="Careen Swim" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-ocean-500 outline-none">
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Tagline Portal</label>
+                                            <input id="set-brand-tagline" type="text" value="${db.settings.brandTagline || 'Portal Khusus Pelatih'}" placeholder="Portal Khusus Pelatih" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-ocean-500 outline-none">
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
-                            <input id="set-coach-page" type="text" value="${db.settings.coachName || 'Coach Careen Swim'}" placeholder="Nama Pelatih" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50">
-                            <input id="set-pin-code-page" type="text" maxlength="6" value="${db.settings.pinCode || '1234'}" placeholder="Kode PIN" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 font-bold tracking-widest">
-                            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 px-2">
-                                <input id="set-pin-enabled-page" type="checkbox" ${db.settings.pinEnabled ? 'checked' : ''} class="w-4 h-4 accent-ocean-600"> Aktifkan Kunci PIN
-                            </label>
+
+                        <!-- Profil Pelatih & Keamanan PIN -->
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between">
+                            <div>
+                                <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center gap-2">
+                                    <i data-lucide="shield-check" class="w-4 h-4 text-ocean-600"></i>
+                                    <h3 class="text-sm font-extrabold text-slate-900">Pelatih & Kunci PIN</h3>
+                                </div>
+                                <div class="p-5 space-y-4">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Pelatih (Tampil di Laporan PDF)</label>
+                                        <input id="set-coach-page" type="text" value="${db.settings.coachName || 'Coach Careen Swim'}" placeholder="Coach Careen Swim" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-ocean-500 outline-none">
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 items-end">
+                                        <div>
+                                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Kode PIN (4–6 angka)</label>
+                                            <input id="set-pin-code-page" type="text" maxlength="6" value="${db.settings.pinCode || '1234'}" placeholder="1234" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-ocean-500 outline-none font-bold tracking-widest">
+                                        </div>
+                                        <label class="flex items-center gap-2.5 h-[38px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">
+                                            <input id="set-pin-enabled-page" type="checkbox" ${db.settings.pinEnabled ? 'checked' : ''} class="w-4 h-4 accent-ocean-600">
+                                            Aktifkan PIN
+                                        </label>
+                                    </div>
+                                    <p class="text-[11px] text-slate-400">PIN akan diminta saat portal dibuka kembali di perangkat ini.</p>
+                                </div>
+                            </div>
                         </div>
-                        <button onclick="saveSettingsFromPage()" class="px-5 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow">Simpan Pengaturan Website</button>
                     </div>
 
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <h3 class="text-sm font-extrabold text-slate-900">Backup & Restore Data (JSON)</h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            <button onclick="exportJSON()" class="py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Unduh Backup JSON</button>
-                            <label class="py-2.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold text-center cursor-pointer">
-                                Restore File JSON
-                                <input type="file" accept=".json" class="hidden" onchange="importJSON(this)">
-                            </label>
+                    <!-- Tombol Simpan Utama Website & Brand -->
+                    <div class="flex justify-end">
+                        <button onclick="saveSettingsFromPage()" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow flex items-center justify-center gap-1.5 transition">
+                            <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan Identitas & Keamanan
+                        </button>
+                    </div>
+
+                    <!-- Backup & Restore JSON -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex items-center gap-2">
+                            <i data-lucide="database" class="w-4 h-4 text-ocean-600"></i>
+                            <h3 class="text-sm font-extrabold text-slate-900">Cadangan Data (Backup & Restore)</h3>
+                        </div>
+                        <div class="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <p class="text-xs text-slate-500">Unduh cadangan seluruh data siswa, evaluasi, jadwal & indikator ke file JSON.</p>
+                            <div class="flex flex-wrap gap-2 shrink-0">
+                                <button onclick="exportJSON()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Backup
+                                </button>
+                                <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer flex items-center gap-1.5 transition">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restore JSON
+                                    <input type="file" accept="application/json" class="hidden" onchange="importJSON(this)">
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sinkronisasi Cloud Firebase (Collapsible agar rapi) -->
+                    <details class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden group">
+                        <summary class="px-5 py-3.5 bg-slate-50 flex flex-wrap items-center justify-between gap-2 cursor-pointer list-none">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="cloud" class="w-4 h-4 text-ocean-600"></i>
+                                <h3 class="text-sm font-extrabold text-slate-900">Sinkronisasi Cloud (Lanjutan)</h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${cloudSyncState === 'synced' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                                    ${cloudSyncState === 'synced' ? '● Cloud Aktif' : '● Mode Lokal'}
+                                </span>
+                                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+                            </div>
+                        </summary>
+                        <div class="p-5 border-t border-slate-100 space-y-3">
+                            <p class="text-xs text-slate-500">Terhubung ke <b>Firebase Firestore (careenswim)</b> — Akun A di HP otomatis tersinkronisasi dengan Akun A di Laptop.</p>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 mb-1">Konfigurasi Firebase (JSON)</label>
+                                <textarea id="set-firebase-config" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-mono outline-none focus:border-ocean-500">${savedCfg ? JSON.stringify(savedCfg, null, 2) : ''}</textarea>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="saveCloudConfigFromSettings()" class="px-4 py-2 rounded-xl bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow transition">Simpan & Hubungkan Cloud</button>
+                                ${savedCfg ? `<button onclick="disconnectCloudConfig()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">Putuskan Cloud</button>` : ''}
+                            </div>
+                        </div>
+                    </details>
+                    ` : settingsSubTab === 'schedule' ? `
+                    <!-- Tab Jadwal Latihan Dinamis -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="calendar-clock" class="w-4 h-4 text-ocean-600"></i>
+                                <h3 class="text-sm font-extrabold text-slate-900">Jadwal Latihan Aktif</h3>
+                            </div>
+                            <button onclick="resetSchedulesDefault()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">Reset Default</button>
+                        </div>
+                        <div class="p-5 space-y-4">
+                            <p class="text-xs text-slate-500">Ubah hari, jam latihan, nama grup/cohort, atau lokasi kolam sesuai kebutuhan. Otomatis tampil di Dashboard & tab Jadwal & WA.</p>
+
+                            <div class="space-y-3">
+                                ${SCHEDULES.map((sch, idx) => `
+                                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                            <div>
+                                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Hari</label>
+                                                <select id="sch-day-${idx}" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 outline-none focus:border-ocean-500">
+                                                    ${['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].map(d => `<option value="${d}" ${sch.day === d ? 'selected' : ''}>${d}</option>`).join('')}
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Jam Latihan</label>
+                                                <input id="sch-time-${idx}" type="text" value="${sch.time || ''}" placeholder="16:00 - 17:30 WIB" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-ocean-500">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nama Grup / Cohort</label>
+                                                <input id="sch-cohort-${idx}" type="text" value="${sch.cohort || ''}" placeholder="Rabu–Jumat" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-ocean-500">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Lokasi Kolam</label>
+                                                <input id="sch-pool-${idx}" type="text" value="${sch.pool || ''}" placeholder="Kolam Utama" class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-ocean-500">
+                                            </div>
+                                        </div>
+                                        <div class="flex items-center justify-end gap-2 pt-1">
+                                            <button onclick="deleteScheduleItem(${idx})" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold transition">Hapus</button>
+                                            <button onclick="updateScheduleItem(${idx})" class="px-3.5 py-1.5 rounded-lg bg-ocean-600 hover:bg-ocean-700 text-white text-[11px] font-bold shadow-sm transition">Simpan Perubahan</button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+
+                            <!-- Form Tambah Jadwal Baru -->
+                            <div class="p-4 rounded-xl bg-ocean-50/60 border border-ocean-200/80 space-y-3 mt-2">
+                                <p class="text-xs font-extrabold text-ocean-900 flex items-center gap-1.5">
+                                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Jadwal Latihan Baru
+                                </p>
+                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-ocean-700 uppercase mb-1">Hari</label>
+                                        <select id="new-sch-day" class="w-full px-2.5 py-2 rounded-lg border border-ocean-200 bg-white text-xs font-bold text-slate-800 outline-none focus:border-ocean-500">
+                                            ${['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'].map(d => `<option value="${d}">${d}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-ocean-700 uppercase mb-1">Jam Latihan</label>
+                                        <input id="new-sch-time" type="text" placeholder="16:00 - 17:30 WIB" class="w-full px-2.5 py-2 rounded-lg border border-ocean-200 bg-white text-xs outline-none focus:border-ocean-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-ocean-700 uppercase mb-1">Nama Grup</label>
+                                        <input id="new-sch-cohort" type="text" placeholder="Senin–Rabu" class="w-full px-2.5 py-2 rounded-lg border border-ocean-200 bg-white text-xs outline-none focus:border-ocean-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[10px] font-bold text-ocean-700 uppercase mb-1">Lokasi Kolam</label>
+                                        <input id="new-sch-pool" type="text" placeholder="Kolam Utama" class="w-full px-2.5 py-2 rounded-lg border border-ocean-200 bg-white text-xs outline-none focus:border-ocean-500">
+                                    </div>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button onclick="addScheduleItem()" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition">+ Tambah Jadwal</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                     ` : `
-                    <!-- Pengaturan Rubrik Penilaian (1-4) -->
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h3 class="text-sm font-extrabold text-slate-900">Pengaturan Rubrik Penilaian (Skala 1–4)</h3>
-                                <p class="text-[11px] text-slate-500">Sesuaikan label dan keterangan nilai yang tampil di form evaluasi & laporan PDF.</p>
+                    <!-- Tab Laporan, Rubrik & Indikator -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="award" class="w-4 h-4 text-ocean-600"></i>
+                                <h3 class="text-sm font-extrabold text-slate-900">Rubrik Penilaian (Skala 1–4)</h3>
                             </div>
-                            <button onclick="saveRubricSettings()" class="px-4 py-2 rounded-xl bg-ocean-600 text-white text-xs font-bold shadow">Simpan Rubrik</button>
+                            <button onclick="saveRubricSettings()" class="px-4 py-1.5 rounded-lg bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold shadow-sm transition">Simpan Rubrik</button>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            ${[1,2,3,4].map(n => `
-                                <div class="p-3 rounded-xl border ${SCORE_INFO[n].cls} space-y-1.5">
-                                    <label class="text-[11px] font-extrabold">Skor ${n} ${SCORE_INFO[n].stars}</label>
-                                    <input id="rub-label-${n}" type="text" value="${SCORE_INFO[n].label}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800">
-                                    <input id="rub-desc-${n}" type="text" value="${SCORE_INFO[n].desc}" class="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700">
-                                </div>
-                            `).join('')}
+                        <div class="p-5 space-y-3">
+                            <p class="text-xs text-slate-500">Sesuaikan label dan keterangan nilai yang tampil di form evaluasi & laporan PDF.</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                ${[1,2,3,4].map(n => `
+                                    <div class="p-3.5 rounded-xl border ${SCORE_INFO[n].cls} space-y-2">
+                                        <label class="text-xs font-extrabold block">Skor ${n} ${SCORE_INFO[n].stars}</label>
+                                        <input id="rub-label-${n}" type="text" value="${SCORE_INFO[n].label}" placeholder="Label nilai" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-ocean-500">
+                                        <input id="rub-desc-${n}" type="text" value="${SCORE_INFO[n].desc}" placeholder="Deskripsi singkat" class="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-[11px] text-slate-700 outline-none focus:border-ocean-500">
+                                    </div>
+                                `).join('')}
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Pengaturan Indikator Gerakan -->
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="list-checks" class="w-4 h-4 text-ocean-600"></i>
                                 <h3 class="text-sm font-extrabold text-slate-900">Daftar Indikator Gerakan Penilaian</h3>
-                                <p class="text-[11px] text-slate-500">Tambah atau hapus indikator yang dinilai di setiap pertemuan.</p>
                             </div>
-                            <button onclick="resetIndicatorsDefault()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Reset Default</button>
+                            <button onclick="resetIndicatorsDefault()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">Reset Default</button>
                         </div>
-                        <div class="space-y-3">
-                            ${INDICATOR_CATEGORIES.map((cat, cIdx) => `
-                                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-                                    <div class="flex items-center justify-between gap-2">
+                        <div class="p-5 space-y-4">
+                            <p class="text-xs text-slate-500">Tambah atau hapus indikator yang dinilai di setiap pertemuan.</p>
+                            <div class="space-y-3">
+                                ${INDICATOR_CATEGORIES.map((cat, cIdx) => `
+                                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                                         <p class="text-xs font-extrabold text-ocean-800">${cat.title}</p>
-                                    </div>
-                                    <div class="space-y-1.5">
-                                        ${cat.items.map((item, iIdx) => `
-                                            <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200/70 text-xs">
-                                                <div>
-                                                    <p class="font-bold text-slate-800">${item.label}</p>
-                                                    <p class="text-[11px] text-slate-500">${item.desc || ''}</p>
+                                        <div class="space-y-1.5">
+                                            ${cat.items.map((item, iIdx) => `
+                                                <div class="flex items-center justify-between gap-3 bg-white px-3 py-2.5 rounded-lg border border-slate-200/80 text-xs">
+                                                    <div>
+                                                        <p class="font-bold text-slate-800">${item.label}</p>
+                                                        <p class="text-[11px] text-slate-500">${item.desc || ''}</p>
+                                                    </div>
+                                                    <button onclick="deleteIndicatorItem(${cIdx}, ${iIdx})" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] shrink-0 transition">Hapus</button>
                                                 </div>
-                                                <button onclick="deleteIndicatorItem(${cIdx}, ${iIdx})" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 font-bold text-[11px] shrink-0">Hapus</button>
-                                            </div>
-                                        `).join('')}
+                                            `).join('')}
+                                        </div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-1.5">
+                                            <input id="new-ind-label-${cIdx}" type="text" placeholder="Nama indikator baru..." class="sm:col-span-5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-ocean-500">
+                                            <input id="new-ind-desc-${cIdx}" type="text" placeholder="Deskripsi singkat..." class="sm:col-span-5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-ocean-500">
+                                            <button onclick="addIndicatorItem(${cIdx})" class="sm:col-span-2 py-2 rounded-lg bg-ocean-600 hover:bg-ocean-700 text-white text-xs font-bold transition">+ Tambah</button>
+                                        </div>
                                     </div>
-                                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
-                                        <input id="new-ind-label-${cIdx}" type="text" placeholder="Nama indikator baru..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
-                                        <input id="new-ind-desc-${cIdx}" type="text" placeholder="Deskripsi singkat..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
-                                        <button onclick="addIndicatorItem(${cIdx})" class="px-3 py-1.5 rounded-lg bg-ocean-600 text-white text-xs font-bold shrink-0">+ Tambah</button>
-                                    </div>
-                                </div>
-                            `).join('')}
+                                `).join('')}
+                            </div>
                         </div>
                     </div>
                     `}
@@ -2251,6 +2424,52 @@
             renderSettingsPage(document.getElementById('main-content'));
             lucide.createIcons();
             showToast('Indikator & rubrik dikembalikan ke default.', 'info');
+        }
+
+        function updateScheduleItem(idx) {
+            if (!db.schedules[idx]) return;
+            const day = document.getElementById(`sch-day-${idx}`)?.value || 'Rabu';
+            const time = document.getElementById(`sch-time-${idx}`)?.value.trim() || '-';
+            const cohort = document.getElementById(`sch-cohort-${idx}`)?.value.trim() || day;
+            const pool = document.getElementById(`sch-pool-${idx}`)?.value.trim() || 'Kolam Utama';
+            db.schedules[idx] = { day, time, cohort, pool };
+            syncIndicators();
+            saveDB();
+            showToast(`Jadwal hari ${day} berhasil diperbarui!`);
+        }
+
+        function addScheduleItem() {
+            const day = document.getElementById('new-sch-day')?.value || 'Senin';
+            const time = document.getElementById('new-sch-time')?.value.trim();
+            const cohort = document.getElementById('new-sch-cohort')?.value.trim() || day;
+            const pool = document.getElementById('new-sch-pool')?.value.trim() || 'Kolam Utama';
+            if (!time) return showToast('Isi jam latihan terlebih dahulu.', 'error');
+            if (!Array.isArray(db.schedules)) db.schedules = [];
+            db.schedules.push({ day, time, cohort, pool });
+            syncIndicators();
+            saveDB();
+            renderSettingsPage(document.getElementById('main-content'));
+            lucide.createIcons();
+            showToast(`Jadwal baru (${day}) berhasil ditambahkan!`);
+        }
+
+        function deleteScheduleItem(idx) {
+            if (!Array.isArray(db.schedules)) return;
+            db.schedules.splice(idx, 1);
+            syncIndicators();
+            saveDB();
+            renderSettingsPage(document.getElementById('main-content'));
+            lucide.createIcons();
+            showToast('Jadwal berhasil dihapus.', 'info');
+        }
+
+        function resetSchedulesDefault() {
+            db.schedules = JSON.parse(JSON.stringify(DEFAULT_SCHEDULES));
+            syncIndicators();
+            saveDB();
+            renderSettingsPage(document.getElementById('main-content'));
+            lucide.createIcons();
+            showToast('Jadwal dikembalikan ke default.', 'info');
         }
 
         function saveSettingsFromPage() {
