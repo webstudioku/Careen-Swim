@@ -205,11 +205,6 @@
                     <label class="block text-xs font-bold text-slate-600 mb-1">Nama Pelatih</label>
                     <input id="auth-name" type="text" placeholder="Contoh: Coach Careen Swim" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-ocean-500 bg-slate-50">
                 </div>
-                <div id="auth-code-wrapper" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
-                    <label class="block text-xs font-bold text-amber-800">Kode Verifikasi Akun Baru</label>
-                    <input id="auth-access-code" type="text" placeholder="Masukkan kode dari pemilik website" class="w-full px-3.5 py-2 rounded-lg border border-amber-300 text-sm bg-white outline-none focus:border-ocean-500 font-mono tracking-widest">
-                    <p class="text-[11px] text-amber-700 leading-snug">Email ini belum terdaftar. Minta <b>Kode Akses</b> dari pemilik website (default: <code>CSWIM-2026</code>).</p>
-                </div>
                 <p id="auth-error" class="text-xs text-rose-600 font-semibold min-h-[16px]"></p>
                 <button type="submit" class="w-full py-3 rounded-2xl bg-ocean-600 hover:bg-ocean-700 text-white font-bold text-sm shadow-lg transition">
                     Masuk ke Portal Pelatih
@@ -244,16 +239,16 @@
 
     <!-- ==================== HEADER / TOPBAR ==================== -->
     <header class="sticky top-0 z-30 bg-slate-900 text-white shadow-lg border-b border-slate-800 no-print">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
-                <div id="header-logo-box" class="w-10 h-10 rounded-xl bg-[#d1f2f6] flex items-center justify-center shadow-lg overflow-hidden shrink-0"></div>
-                <div>
-                    <h1 id="header-brand-name" class="text-base sm:text-lg font-extrabold tracking-tight leading-none">Careen Swim</h1>
-                    <p id="header-brand-tagline" class="text-[11px] text-cyan-400 font-semibold mt-0.5">Portal Khusus Pelatih</p>
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
+            <div class="flex items-center gap-2.5 sm:gap-3 cursor-pointer min-w-0" onclick="switchTab('dashboard')">
+                <div id="header-logo-box" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#d1f2f6] flex items-center justify-center shadow-lg overflow-hidden shrink-0"></div>
+                <div class="min-w-0">
+                    <h1 id="header-brand-name" class="text-sm sm:text-lg font-extrabold tracking-tight leading-none truncate">Careen Swim</h1>
+                    <p id="header-brand-tagline" class="text-[10px] sm:text-[11px] text-cyan-400 font-semibold mt-0.5 truncate">Portal Khusus Pelatih</p>
                 </div>
             </div>
 
-            <nav class="hidden lg:flex items-center gap-1">
+            <nav class="hidden lg:flex items-center gap-1 shrink-0">
                 <button onclick="switchTab('dashboard')" data-tab="dashboard" class="tab-btn px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold transition flex items-center gap-1.5">
                     <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
                 </button>
@@ -295,23 +290,26 @@
     </header>
 
     <!-- ==================== MAIN CONTENT ==================== -->
-    <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 lg:pb-10"></main>
+    <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-24 lg:pb-10"></main>
 
     <!-- ==================== MOBILE BOTTOM NAV ==================== -->
-    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-2xl no-print">
-        <button onclick="switchTab('dashboard')" data-mtab="dashboard" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-ocean-600 font-bold">
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-1 sm:px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(15,23,42,0.08)] no-print">
+        <button onclick="switchTab('dashboard')" data-mtab="dashboard" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-ocean-600 font-bold min-w-[56px]">
             <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-[10px]">Beranda</span>
         </button>
-        <button onclick="switchTab('students')" data-mtab="students" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500">
+        <button onclick="switchTab('students')" data-mtab="students" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-slate-500 min-w-[56px]">
             <i data-lucide="users" class="w-5 h-5"></i><span class="text-[10px]">Siswa</span>
         </button>
-        <button onclick="switchTab('history')" data-mtab="history" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500">
+        <button onclick="switchTab('schedule')" data-mtab="schedule" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-slate-500 min-w-[56px]">
+            <i data-lucide="calendar-days" class="w-5 h-5"></i><span class="text-[10px]">Jadwal</span>
+        </button>
+        <button onclick="switchTab('history')" data-mtab="history" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-slate-500 min-w-[56px]">
             <i data-lucide="history" class="w-5 h-5"></i><span class="text-[10px]">Riwayat</span>
         </button>
-        <button onclick="switchTab('report')" data-mtab="report" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500">
+        <button onclick="switchTab('report')" data-mtab="report" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-slate-500 min-w-[56px]">
             <i data-lucide="file-text" class="w-5 h-5"></i><span class="text-[10px]">Laporan</span>
         </button>
-        <button onclick="switchTab('settings')" data-mtab="settings" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-slate-500">
+        <button onclick="switchTab('settings')" data-mtab="settings" class="mtab-btn flex flex-col items-center gap-0.5 px-2.5 py-1.5 rounded-xl text-slate-500 min-w-[56px]">
             <i data-lucide="sliders-horizontal" class="w-5 h-5"></i><span class="text-[10px]">Atur</span>
         </button>
     </nav>
@@ -904,9 +902,7 @@
             const emailEl = document.getElementById('auth-email');
             const nameEl = document.getElementById('auth-name');
             const errEl = document.getElementById('auth-error');
-            const codeWrap = document.getElementById('auth-code-wrapper');
             if (errEl) errEl.textContent = '';
-            if (codeWrap) codeWrap.classList.add('hidden');
             if (emailEl) setTimeout(() => emailEl.focus(), 100);
             if (nameEl && db?.settings?.coachName) nameEl.value = db.settings.coachName;
         }
@@ -955,43 +951,11 @@
             e.preventDefault();
             const email = document.getElementById('auth-email').value.trim().toLowerCase();
             const name = document.getElementById('auth-name').value.trim();
-            const codeWrap = document.getElementById('auth-code-wrapper');
-            const codeInput = document.getElementById('auth-access-code');
             const err = document.getElementById('auth-error');
             if (!email || !email.includes('@')) {
                 err.textContent = 'Masukkan alamat email / Gmail yang valid.';
                 return;
             }
-
-            const access = getGlobalAccessConfig();
-            const hasLocalData = !!localStorage.getItem(STORAGE_PREFIX + email);
-            const isApproved = !access.ownerEmail ||
-                email === access.ownerEmail.toLowerCase() ||
-                (access.approvedEmails || []).map(x => x.toLowerCase()).includes(email) ||
-                hasLocalData;
-
-            if (!isApproved) {
-                codeWrap?.classList.remove('hidden');
-                const entered = (codeInput?.value || '').trim().toUpperCase();
-                if (!entered) {
-                    err.textContent = 'Akun baru wajib memasukkan Kode Verifikasi dari pemilik website.';
-                    codeInput?.focus();
-                    return;
-                }
-                if (entered !== (access.inviteCode || 'CSWIM-2026').toUpperCase()) {
-                    err.textContent = 'Kode Verifikasi salah! Minta kode terbaru kepada pemilik website.';
-                    return;
-                }
-                if (!access.approvedEmails.includes(email)) access.approvedEmails.push(email);
-                saveGlobalAccessConfig(access);
-            }
-
-            if (!access.ownerEmail) {
-                access.ownerEmail = email;
-                if (!access.approvedEmails.includes(email)) access.approvedEmails.push(email);
-                saveGlobalAccessConfig(access);
-            }
-
             err.textContent = '';
             completeLogin(email, name);
         }
@@ -2103,34 +2067,17 @@
         // ==================== 7. PENGATURAN, CLOUD SYNC & BACKUP ====================
         function renderSettingsPage(el) {
             const savedCfg = getSavedFirebaseConfig();
-            const access = getGlobalAccessConfig();
             el.innerHTML = `
                 <div class="max-w-4xl mx-auto space-y-5">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <h2 class="text-xl font-extrabold text-slate-900">Pengaturan Sistem & Laporan</h2>
-                        <div class="inline-flex bg-slate-200/70 p-1 rounded-xl">
-                            <button onclick="settingsSubTab='website'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="px-4 py-1.5 rounded-lg text-xs font-bold transition ${settingsSubTab === 'website' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Website & Akses</button>
-                            <button onclick="settingsSubTab='report'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="px-4 py-1.5 rounded-lg text-xs font-bold transition ${settingsSubTab === 'report' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Laporan & Indikator</button>
+                        <div class="inline-flex bg-slate-200/70 p-1 rounded-xl w-full sm:w-auto">
+                            <button onclick="settingsSubTab='website'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition ${settingsSubTab === 'website' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Website & Cloud</button>
+                            <button onclick="settingsSubTab='report'; renderSettingsPage(document.getElementById('main-content')); lucide.createIcons();" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold transition ${settingsSubTab === 'report' ? 'bg-white text-ocean-700 shadow-sm' : 'text-slate-600'}">Laporan & Indikator</button>
                         </div>
                     </div>
 
                     ${settingsSubTab === 'website' ? `
-                    <!-- Kode Akses Akun Baru -->
-                    <div class="bg-white p-5 rounded-2xl border border-amber-200 shadow-sm space-y-3">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                                    <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i> Verifikasi Kode Akses Akun Baru (Pemilik Website)
-                                </h3>
-                                <p class="text-[11px] text-slate-500 mt-0.5">Akun Gmail baru wajib memasukkan kode ini sebelum bisa login. Pemilik: <b>${access.ownerEmail || currentUserEmail || '-'}</b></p>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <input id="set-invite-code" type="text" value="${access.inviteCode || 'CSWIM-2026'}" placeholder="Kode Undangan" class="sm:col-span-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold tracking-widest uppercase">
-                            <button onclick="saveOwnerAccessCode()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow">Simpan Kode Akses</button>
-                        </div>
-                    </div>
-
                     <!-- Pengaturan Cloud Sync Firebase -->
                     <div class="bg-white p-5 rounded-2xl border-2 ${cloudSyncState === 'synced' ? 'border-emerald-300' : 'border-ocean-200'} shadow-sm space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
